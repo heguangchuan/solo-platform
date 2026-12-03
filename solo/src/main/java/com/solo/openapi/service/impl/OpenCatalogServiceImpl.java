@@ -14,8 +14,12 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
+import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -33,6 +37,33 @@ public class OpenCatalogServiceImpl implements OpenCatalogService {
             throw new OpenApiException(OpenApiErrorCode.DEVICE_NOT_FOUND, "设备不存在: " + deviceId);
         }
         return device;
+    }
+
+    @Override
+    public List<Long> resolveDeviceIds(Collection<String> deviceCodes) {
+        if (deviceCodes == null || deviceCodes.isEmpty()) {
+            return List.of();
+        }
+        List<String> codes = deviceCodes.stream()
+                .filter(StringUtils::hasText)
+                .distinct()
+                .toList();
+        if (codes.isEmpty()) {
+            return List.of();
+        }
+        List<GbDevice> devices = deviceMapper.selectList(new LambdaQueryWrapper<GbDevice>()
+                .in(GbDevice::getDeviceId, codes));
+        Map<String, Long> idByCode = devices.stream()
+                .collect(Collectors.toMap(GbDevice::getDeviceId, GbDevice::getId, (first, ignored) -> first));
+        List<Long> ids = new ArrayList<>(codes.size());
+        for (String code : codes) {
+            Long id = idByCode.get(code);
+            if (id == null) {
+                throw new OpenApiException(OpenApiErrorCode.DEVICE_NOT_FOUND, "设备不存在: " + code);
+            }
+            ids.add(id);
+        }
+        return ids;
     }
 
     @Override

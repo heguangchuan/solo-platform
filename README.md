@@ -366,7 +366,7 @@ solo-platform/
 
 | 项目 | 说明 |
 |---|---|
-| 当前开放能力 | 设备/通道详情、实时点播、历史回放、录像查询、云端录制控制、云台控制 |
+| 当前开放能力 | 设备/通道详情、设备状态检测、实时点播、历史回放、录像查询、云端录制控制、云台控制 |
 | 鉴权方式 | HMAC-SHA256 请求签名，无登录态 |
 | 请求方法 | 查询类使用 `GET`，控制类使用 `POST` + `application/json; charset=utf-8`；后续可能继续扩展 |
 | 响应格式 | 统一信封 `code` / `message` / `data` / `requestId` |
@@ -377,6 +377,7 @@ solo-platform/
 | scope | 授权含义 | 可调用接口 |
 |---|---|---|
 | `gb:device:read` | 设备目录查询 | `GET /open-api/v1/device/{deviceId}`、`GET /open-api/v1/channel/{channelId}` |
+| `gb:device:write` | 设备状态检测 | `POST /open-api/v1/device/detect` |
 | `gb:play:write` | 实时点播控制 | `POST /open-api/v1/play/start`、`POST /open-api/v1/play/stop` |
 | `gb:playback:ctrl` | 历史回放控制 | `POST /open-api/v1/playback/start`、`POST /open-api/v1/playback/stop`、`POST /open-api/v1/playback/control` |
 | `gb:record:read` | 录像查询 | `POST /open-api/v1/playback/records`、`POST /open-api/v1/record/status` |
@@ -404,7 +405,7 @@ solo-platform/
 
 创建应用时请平台方一并确认：
 
-- 按需授予 scope（决定该应用能调用哪些接口）：`gb:device:read`（设备目录查询）、`gb:play:write`（实时点播控制）、`gb:playback:ctrl`（历史回放控制）、`gb:record:read`（录像查询，含设备录像与录制状态）、`gb:record:ctrl`（录制控制，含开始与停止）、`gb:ptz:ctrl`（云台控制）
+- 按需授予 scope（决定该应用能调用哪些接口）：`gb:device:read`（设备目录查询）、`gb:device:write`（设备状态检测）、`gb:play:write`（实时点播控制）、`gb:playback:ctrl`（历史回放控制）、`gb:record:read`（录像查询，含设备录像与录制状态）、`gb:record:ctrl`（录制控制，含开始与停止）、`gb:ptz:ctrl`（云台控制）
 - 按需配置 IP 白名单：只接受字面量 IP / CIDR（如 `203.0.113.10`、`10.0.0.0/8`、`2001:db8::/32`），保存时校验；留空表示不限制来源，应用列表会标为「不限」
 - 按需设置 QPS 与日调用量配额
 

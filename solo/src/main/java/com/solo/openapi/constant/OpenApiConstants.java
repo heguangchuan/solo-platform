@@ -57,6 +57,7 @@ public interface OpenApiConstants {
 
     // 管理端展示名；同一 scope 的所有接口必须复用同一名称，目录只保留扫描到的首个名称
     String SCOPE_NAME_DEVICE_READ = "设备目录查询";
+    String SCOPE_NAME_DEVICE_WRITE = "设备状态检测";
     String SCOPE_NAME_PLAY_WRITE = "实时点播控制";
     String SCOPE_NAME_PLAYBACK_CTRL = "历史回放控制";
     String SCOPE_NAME_RECORD_READ = "录像查询";

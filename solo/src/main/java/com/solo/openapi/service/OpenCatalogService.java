@@ -3,12 +3,20 @@ package com.solo.openapi.service;
 import com.solo.gb28181.entity.GbDevice;
 import com.solo.gb28181.entity.GbDeviceChannel;
 
+import java.util.Collection;
+import java.util.List;
+
 /**
  * 开放 API 设备目录查询。只按国标编码查详情，不做分页与增删改。
  */
 public interface OpenCatalogService {
 
     GbDevice deviceDetail(String deviceId);
+
+    /**
+     * 按国标编码批量定位设备主键，未命中的编码直接报设备不存在。
+     */
+    List<Long> resolveDeviceIds(Collection<String> deviceCodes);
 
     GbDeviceChannel channelDetail(String channelId, String deviceId);
 
