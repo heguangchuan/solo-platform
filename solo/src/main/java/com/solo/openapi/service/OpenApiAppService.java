@@ -20,6 +20,8 @@ public interface OpenApiAppService extends IService<OpenApp> {
 
     void disable(Long id);
 
+    void deleteApp(Long id);
+
     Page<OpenApp> pageQuery(OpenAppPageRequest req);
 
     AppSecret loadByAppKey(String appKey);
@@ -30,7 +32,7 @@ public interface OpenApiAppService extends IService<OpenApp> {
 
     OpenApp getDetail(Long id);
 
-    // 明文密钥只在创建/换钥时返回这一次。
+    // 明文密钥同时也在管理端列表/详情中展示，创建/换钥响应仅为方便立即复制。
     record CreatedSecret(String appKey, String appSecret, String callbackSecret, Long id) {
     }
 

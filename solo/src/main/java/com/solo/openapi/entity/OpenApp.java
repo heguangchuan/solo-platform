@@ -61,6 +61,16 @@ public class OpenApp implements Serializable {
     @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
     private Boolean callbackSecretSet;
 
+    @Schema(description = "接口签名密钥明文（管理端展示）")
+    @TableField(exist = false)
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    private String appSecret;
+
+    @Schema(description = "回调签名密钥明文（管理端展示）")
+    @TableField(exist = false)
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    private String callbackSecret;
+
     @Schema(description = "订阅事件类型（逗号分隔）")
     private String eventSubscriptions;
 

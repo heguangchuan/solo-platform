@@ -23,12 +23,12 @@
 
     <div class="my-4 h-px bg-border" />
 
-    <!-- 创建/换钥成功：明文密钥只展示这一次 -->
+    <!-- 创建/换钥成功：这里方便立即复制，密钥在下方「密钥」区也可随时查看 -->
     <section v-if="createdSecret || rotatedSecret" class="mb-4">
       <div class="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3">
         <div class="flex items-center gap-1.5 text-[13px] font-medium text-amber-600 dark:text-amber-400">
           <IconAlertTriangle class="h-4 w-4" />
-          请立即复制保存，关闭后无法再次查看
+          已创建/换钥，密钥在下方「密钥」区可随时查看和复制
         </div>
         <div class="mt-3 space-y-2">
           <SecretRow
@@ -114,11 +114,10 @@
 
           <div class="flex gap-3">
             <Label class="w-20 shrink-0 pt-1.5 text-xs text-muted-foreground">订阅事件</Label>
-            <Input
-              v-model="form.eventSubscriptions"
-              class="h-8 flex-1 font-mono text-xs"
-              placeholder="device.online,device.offline"
-            />
+            <div class="min-w-0 flex-1">
+              <OpenAppEventSelect v-model="form.eventSubscriptions" />
+              <p class="mt-1 text-[11px] text-muted-foreground">勾选后事件将推送到上方回调地址</p>
+            </div>
           </div>
 
           <div class="flex items-center gap-3">
@@ -172,6 +171,20 @@
         <div class="my-4 h-px bg-border" />
 
         <section>
+          <h4 class="mb-3.5 text-[13px] font-medium">密钥</h4>
+          <div class="space-y-2">
+            <SecretRow v-if="app.appKey" label="appKey" :value="app.appKey" />
+            <SecretRow v-if="app.appSecret" label="appSecret" :value="app.appSecret" />
+            <SecretRow v-if="app.callbackSecret" label="回调密钥" :value="app.callbackSecret" />
+            <p v-if="!app.appSecret && !app.callbackSecret" class="text-xs text-muted-foreground">
+              暂无密钥信息
+            </p>
+          </div>
+        </section>
+
+        <div class="my-4 h-px bg-border" />
+
+        <section>
           <h4 class="mb-3.5 text-[13px] font-medium">运行状态</h4>
           <div class="space-y-2 text-xs">
             <div class="flex items-center justify-between">
@@ -183,10 +196,6 @@
             <div class="flex items-center justify-between">
               <span class="text-muted-foreground">过期时间</span>
               <span class="font-mono">{{ app.expireTime || '永不过期' }}</span>
-            </div>
-            <div class="flex items-center justify-between">
-              <span class="text-muted-foreground">回调签名密钥</span>
-              <span>{{ app.callbackSecretSet ? '已配置' : '未配置' }}</span>
             </div>
             <div v-if="app.oldSecretExpireTime" class="flex items-center justify-between">
               <span class="text-muted-foreground">旧密钥失效时间</span>
@@ -229,6 +238,17 @@
             <IconCircleCheck class="h-3.5 w-3.5" />
             启用应用
           </Button>
+
+          <Button
+            variant="destructive"
+            size="sm"
+            class="w-full"
+            :loading="deleting"
+            @click="onDelete"
+          >
+            <IconTrash class="h-3.5 w-3.5" />
+            删除应用
+          </Button>
         </section>
       </template>
     </template>
@@ -244,15 +264,18 @@ import {
   IconRefresh,
   IconBan,
   IconCircleCheck,
+  IconTrash,
 } from '@tabler/icons-vue'
 import SecretRow from './SecretRow.vue'
 import OpenAppScopeSelect from './OpenAppScopeSelect.vue'
+import OpenAppEventSelect from './OpenAppEventSelect.vue'
 import type { OpenApp, OpenAppCreatedSecret, OpenAppSaveRequest } from '@/types/api'
 import {
   createOpenAppApi,
   updateOpenAppApi,
   enableOpenAppApi,
   disableOpenAppApi,
+  deleteOpenAppApi,
   rotateOpenAppSecretApi,
 } from '@/api/openapi'
 import { toast } from '@/lib/toast'
@@ -299,6 +322,7 @@ const form = reactive<OpenAppSaveRequest>(buildForm())
 const errors = reactive<{ appName: string }>({ appName: '' })
 const saving = ref(false)
 const rotating = ref(false)
+const deleting = ref(false)
 const createdSecret = ref<OpenAppCreatedSecret | null>(null)
 const rotatedSecret = ref('')
 
@@ -364,5 +388,25 @@ const onToggle = async (enable: boolean) => {
   else await disableOpenAppApi(props.app.id)
   toast.success(enable ? '已启用' : '已停用')
   emit('changed')
+}
+
+const onDelete = async () => {
+  if (!props.app) return
+  const ok = await confirm({
+    title: '删除应用',
+    description: `删除后「${props.app.appName}」的密钥将立即失效，且无法恢复。确认删除？`,
+    confirmText: '删除',
+    danger: true,
+  })
+  if (!ok) return
+  deleting.value = true
+  try {
+    await deleteOpenAppApi(props.app.id)
+    toast.success('已删除')
+    emit('changed')
+    emit('close')
+  } finally {
+    deleting.value = false
+  }
 }
 </script>

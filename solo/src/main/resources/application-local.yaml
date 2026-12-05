@@ -1,12 +1,12 @@
 # project.ip 是平台本机地址；组件分开部署时，只改下面对应的地址
 project:
-  ip: 172.16.202.180
+  ip: 192.168.1.7
   # 数据库地址。本机部署用 localhost：pg_hba.conf 默认只放行 127.0.0.1，
   # 用本机网卡 IP 连接会被当作远程主机拒绝（no pg_hba.conf entry）。
   # 数据库独立部署时改成实际地址，并在 pg_hba.conf 放行本平台 IP。
   db: localhost
   redis: localhost
-  media: 172.16.202.200
+  media: 192.168.1.200
 
 server:
   port: 8080

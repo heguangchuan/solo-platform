@@ -8,6 +8,7 @@ import type {
   OpenApiLog,
   OpenApiLogPageRequest,
   OpenApiScope,
+  OpenApiEvent,
   PageResult,
 } from '@/types/api'
 
@@ -37,6 +38,10 @@ export const disableOpenAppApi = (id: string) => {
   return post<void>(`/api/openapi/app/${id}/disable`)
 }
 
+export const deleteOpenAppApi = (id: string) => {
+  return post<void>(`/api/openapi/app/${id}/delete`)
+}
+
 export const rotateOpenAppSecretApi = (id: string) => {
   return post<OpenAppCreatedSecret>(`/api/openapi/app/${id}/rotate-secret`)
 }
@@ -44,6 +49,11 @@ export const rotateOpenAppSecretApi = (id: string) => {
 /** scope 目录，申请授权时供前端多选 */
 export const getOpenApiScopeListApi = () => {
   return get<OpenApiScope[]>('/api/openapi/scope/list')
+}
+
+/** 可订阅事件目录，配置回调时供前端勾选 */
+export const getOpenApiEventListApi = () => {
+  return get<OpenApiEvent[]>('/api/openapi/event/list')
 }
 
 /* ==================== 开放平台调用日志 ==================== */

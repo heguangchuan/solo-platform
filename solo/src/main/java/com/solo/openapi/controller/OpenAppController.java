@@ -35,6 +35,7 @@ public class OpenAppController {
     @PostMapping("/page")
     public Result<PageResult<OpenApp>> page(@Valid @RequestBody OpenAppPageRequest req) {
         Page<OpenApp> result = appService.pageQuery(req);
+        result.getRecords().forEach(this::toView);
         return Result.success(new PageResult<>(result.getTotal(), result.getRecords()));
     }
 
@@ -44,7 +45,7 @@ public class OpenAppController {
         return Result.success(toView(appService.getDetail(id)));
     }
 
-    @Operation(summary = "创建应用，明文密钥仅此一次返回")
+    @Operation(summary = "创建应用")
     @PostMapping("/create")
     public Result<OpenAppCreatedResponse> create(@Valid @RequestBody OpenAppSaveRequest req) {
         OpenApiAppService.CreatedSecret created = appService.createApp(req);
@@ -73,17 +74,24 @@ public class OpenAppController {
         return Result.success();
     }
 
-    @Operation(summary = "换接口签名密钥，新明文密钥仅此一次返回")
+    @Operation(summary = "删除应用")
+    @PostMapping("/{id}/delete")
+    public Result<Void> delete(@PathVariable Long id) {
+        appService.deleteApp(id);
+        return Result.success();
+    }
+
+    @Operation(summary = "更换接口签名密钥")
     @PostMapping("/{id}/rotate-secret")
     public Result<OpenAppCreatedResponse> rotateSecret(@PathVariable Long id) {
         OpenApiAppService.CreatedSecret created = appService.rotateSecret(id);
         return Result.success(new OpenAppCreatedResponse(id, created.appKey(), created.appSecret(), null));
     }
 
-    /** 详情查了全字段（含密文），下发前清掉密钥，只回一个"是否已配置回调密钥"的标记 */
+    /** 详情/列表查了全字段（含密文），下发前清掉密文，只保留管理端要展示的明文 */
     private OpenApp toView(OpenApp app) {
-        app.setCallbackSecretSet(app.getCallbackSecretCipher() != null
-                && !app.getCallbackSecretCipher().isBlank());
+        app.setCallbackSecretSet(app.getCallbackSecret() != null
+                && !app.getCallbackSecret().isBlank());
         app.setSecretCipher(null);
         app.setOldSecretCipher(null);
         app.setCallbackSecretCipher(null);

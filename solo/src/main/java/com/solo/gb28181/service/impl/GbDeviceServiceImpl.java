@@ -10,6 +10,7 @@ import com.solo.gb28181.constant.GbSource;
 import com.solo.gb28181.entity.GbDevice;
 import com.solo.gb28181.entity.GbDeviceChannel;
 import com.solo.gb28181.entity.GbInviteSession;
+import com.solo.gb28181.event.device.DeviceStatusChangedEvent;
 import com.solo.gb28181.mapper.GbDeviceChannelMapper;
 import com.solo.gb28181.mapper.GbDeviceMapper;
 import com.solo.gb28181.request.GbDevicePageRequest;
@@ -23,6 +24,7 @@ import com.solo.gb28181.transmit.cmd.SipCommander;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
@@ -48,6 +50,7 @@ public class GbDeviceServiceImpl extends ServiceImpl<GbDeviceMapper, GbDevice> i
     private final GbInviteSessionService inviteSessionService;
     private final GbInviteSessionCleanupService inviteCleanup;
     private final GbDeviceChannelMapper channelMapper;
+    private final ApplicationEventPublisher eventPublisher;
 
 
     @Lazy
@@ -156,7 +159,9 @@ public class GbDeviceServiceImpl extends ServiceImpl<GbDeviceMapper, GbDevice> i
             device.setSource(GbSource.REGISTER);
             save(device);
             log.info("[设备上线] 新设备首次注册: {} {}", device.getDeviceId(), device.getHostAddress());
+            publishStatus(device.getDeviceId(), 1, "register");
         } else {
+            boolean wasOnline = exist.getStatus() != null && exist.getStatus() == 1;
             // 只更新注册/心跳相关字段，不覆盖已有的厂商型号名称等配置
             lambdaUpdate()
                     .eq(GbDevice::getId, exist.getId())
@@ -172,6 +177,10 @@ public class GbDeviceServiceImpl extends ServiceImpl<GbDeviceMapper, GbDevice> i
                     .set(GbDevice::getCharset, device.getCharset())
                     .update();
             log.info("[设备上线] 重新注册: {} {}", device.getDeviceId(), device.getHostAddress());
+            // 重复注册状态没变，别发 webhook
+            if (!wasOnline) {
+                publishStatus(device.getDeviceId(), 1, "register");
+            }
         }
         refreshOnlineKey(device.getDeviceId());
         evictProfileCache(device.getDeviceId());
@@ -183,6 +192,7 @@ public class GbDeviceServiceImpl extends ServiceImpl<GbDeviceMapper, GbDevice> i
         if (device != null && device.getStatus() != null && device.getStatus() == 1) {
             device.setStatus(0);
             updateById(device);
+            publishStatus(deviceId, 0, reason == null ? "offline" : reason);
         }
         redisTemplate.delete(GbRedisKeys.DEVICE_ONLINE_PREFIX + deviceId);
         evictProfileCache(deviceId);
@@ -196,11 +206,15 @@ public class GbDeviceServiceImpl extends ServiceImpl<GbDeviceMapper, GbDevice> i
     @Override
     public void keepalive(GbDevice device) {
         device.setKeepaliveTime(LocalDateTime.now());
-        if (device.getStatus() == null || device.getStatus() != 1) {
+        boolean wasOffline = device.getStatus() == null || device.getStatus() != 1;
+        if (wasOffline) {
             device.setStatus(1);
         }
         updateById(device);
         refreshOnlineKey(device.getDeviceId());
+        if (wasOffline) {
+            publishStatus(device.getDeviceId(), 1, "keepalive");
+        }
     }
 
     private void refreshOnlineKey(String deviceId) {
@@ -249,33 +263,54 @@ public class GbDeviceServiceImpl extends ServiceImpl<GbDeviceMapper, GbDevice> i
         return result;
     }
 
-    /** 异步标记设备在线 */
+    // 带状态条件更新，只有真的从非在线翻到在线才算状态变化，重复检测不重复发事件
     private void markOnline(String deviceId, Long deviceDbId) {
         try {
-            GbDevice device = new GbDevice();
-            device.setId(deviceDbId);
-            device.setStatus(1);
-            device.setKeepaliveTime(LocalDateTime.now());
-            baseMapper.updateById(device);
+            boolean changed = lambdaUpdate()
+                    .eq(GbDevice::getId, deviceDbId)
+                    .and(w -> w.ne(GbDevice::getStatus, 1).or().isNull(GbDevice::getStatus))
+                    .set(GbDevice::getStatus, 1)
+                    .set(GbDevice::getKeepaliveTime, LocalDateTime.now())
+                    .update();
             refreshOnlineKey(deviceId);
-            log.info("[设备检测] 在线 deviceId={}", deviceId);
+            if (changed) {
+                log.info("[设备检测] 上线 deviceId={}", deviceId);
+                publishStatus(deviceId, 1, "detect");
+            } else {
+                log.info("[设备检测] 已在线，跳过事件 deviceId={}", deviceId);
+            }
         } catch (Exception e) {
             log.error("[设备检测] 标记在线失败 deviceId={}", deviceId, e);
         }
     }
 
-    /** 异步标记设备离线 */
+    // 同上，只有真的从在线翻到离线才发事件
     private void markOffline(String deviceId, Long deviceDbId) {
         try {
-            GbDevice device = new GbDevice();
-            device.setId(deviceDbId);
-            device.setStatus(0);
-            baseMapper.updateById(device);
+            boolean changed = lambdaUpdate()
+                    .eq(GbDevice::getId, deviceDbId)
+                    .eq(GbDevice::getStatus, 1)
+                    .set(GbDevice::getStatus, 0)
+                    .update();
             redisTemplate.delete(GbRedisKeys.DEVICE_ONLINE_PREFIX + deviceId);
             cleanupSessions(deviceId);
-            log.info("[设备检测] 离线 deviceId={}", deviceId);
+            if (changed) {
+                log.info("[设备检测] 离线 deviceId={}", deviceId);
+                publishStatus(deviceId, 0, "detect-timeout");
+            } else {
+                log.info("[设备检测] 已离线，跳过事件 deviceId={}", deviceId);
+            }
         } catch (Exception e) {
             log.error("[设备检测] 标记离线失败 deviceId={}", deviceId, e);
+        }
+    }
+
+    /** 发布设备状态变化事件，供开放 API webhook 推送；内部事件失败不影响主流程 */
+    private void publishStatus(String deviceId, int status, String reason) {
+        try {
+            eventPublisher.publishEvent(new DeviceStatusChangedEvent(this, deviceId, status, reason));
+        } catch (Exception e) {
+            log.warn("[设备状态事件] 发布失败 deviceId={} status={} reason={}", deviceId, status, reason, e);
         }
     }
 

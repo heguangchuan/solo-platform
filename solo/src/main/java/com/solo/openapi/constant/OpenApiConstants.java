@@ -65,7 +65,17 @@ public interface OpenApiConstants {
     String SCOPE_NAME_PTZ_CTRL = "云台控制";
 
     // ===== Webhook 事件类型 =====
+    // 状态取值有穷，用 status 字段区分就行，不用每加一种状态就新加事件类型
+    String EVENT_DEVICE_STATUS = "device:status";
+
+    // 预留，还没埋点
+    String EVENT_CHANNEL_STATUS = "channel:status";
+
+    /** @deprecated 旧版细分事件，webhook 统一用 {@link #EVENT_DEVICE_STATUS} */
+    @Deprecated
     String EVENT_DEVICE_ONLINE = "device.online";
+    /** @deprecated 旧版细分事件，webhook 统一用 {@link #EVENT_DEVICE_STATUS} */
+    @Deprecated
     String EVENT_DEVICE_OFFLINE = "device.offline";
     String EVENT_DEVICE_ALARM = "device.alarm";
 

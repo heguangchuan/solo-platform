@@ -27,6 +27,35 @@ public class AsyncConfig {
         return executor;
     }
 
+    // 状态事件从这里异步落库，别让 webhook 的 DB 操作卡住 SIP/检测回调。
+    // 队列满时调用线程自己跑（CallerRuns），事件不丢。
+    @Bean("webhookEventExecutor")
+    public ThreadPoolTaskExecutor webhookEventExecutor() {
+        ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
+        executor.setCorePoolSize(2);
+        executor.setMaxPoolSize(4);
+        executor.setQueueCapacity(2000);
+        executor.setKeepAliveSeconds(60);
+        executor.setThreadNamePrefix("webhook-event-");
+        executor.setRejectedExecutionHandler(new ThreadPoolExecutor.CallerRunsPolicy());
+        executor.initialize();
+        return executor;
+    }
+
+    // 跟入队线程池分开，HTTP 超时不会拖住事件入库。
+    @Bean("webhookDeliveryExecutor")
+    public ThreadPoolTaskExecutor webhookDeliveryExecutor() {
+        ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
+        executor.setCorePoolSize(2);
+        executor.setMaxPoolSize(8);
+        executor.setQueueCapacity(500);
+        executor.setKeepAliveSeconds(60);
+        executor.setThreadNamePrefix("webhook-delivery-");
+        executor.setRejectedExecutionHandler(new ThreadPoolExecutor.CallerRunsPolicy());
+        executor.initialize();
+        return executor;
+    }
+
     /**
      * GB/T 28181 SIP 信令处理线程池
      * <p>所有 SIP 请求/响应处理都丢到这里异步执行，避免阻塞 jain-sip 的 listener 线程；

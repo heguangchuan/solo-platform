@@ -101,6 +101,7 @@ public class OpenApiAppServiceImpl extends ServiceImpl<OpenAppMapper, OpenApp> i
         if (app == null) {
             throw new ServiceException("应用不存在");
         }
+        fillPlainSecrets(app);
         return app;
     }
 
@@ -142,6 +143,17 @@ public class OpenApiAppServiceImpl extends ServiceImpl<OpenAppMapper, OpenApp> i
         changeStatus(id, 0);
     }
 
+    @Override
+    public void deleteApp(Long id) {
+        OpenApp app = getById(id);
+        if (app == null) {
+            throw new ServiceException("应用不存在");
+        }
+        removeById(id);
+        evictCache(app.getAppKey());
+        log.info("[开放API] 删除应用 appKey={} name={}", app.getAppKey(), app.getAppName());
+    }
+
     private void changeStatus(Long id, int status) {
         OpenApp app = getById(id);
         if (app == null) {
@@ -164,7 +176,26 @@ public class OpenApiAppServiceImpl extends ServiceImpl<OpenAppMapper, OpenApp> i
             wrapper.eq(OpenApp::getStatus, req.getStatus());
         }
         wrapper.orderByDesc(OpenApp::getCreateTime);
-        return page(new Page<>(req.getPage(), req.getPageSize()), wrapper);
+        Page<OpenApp> result = page(new Page<>(req.getPage(), req.getPageSize()), wrapper);
+        // 管理端列表要展示明文密钥，普通查询的 select=false 字段拿不到，这里按页补齐
+        List<OpenApp> filled = result.getRecords().stream().map(app -> {
+            OpenApp full = baseMapper.selectFullById(app.getId());
+            OpenApp target = full != null ? full : app;
+            fillPlainSecrets(target);
+            return target;
+        }).toList();
+        result.setRecords(filled);
+        return result;
+    }
+
+    private void fillPlainSecrets(OpenApp app) {
+        if (app == null) {
+            return;
+        }
+        app.setAppSecret(StringUtils.hasText(app.getSecretCipher())
+                ? cipher.decrypt(app.getSecretCipher()) : null);
+        app.setCallbackSecret(StringUtils.hasText(app.getCallbackSecretCipher())
+                ? cipher.decrypt(app.getCallbackSecretCipher()) : null);
     }
 
     @Override

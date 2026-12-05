@@ -55,6 +55,8 @@
           <thead class="sticky top-0 z-10">
             <tr class="bg-card text-xs text-muted-foreground">
               <th class="w-48 px-3 py-2 font-normal">appKey</th>
+              <th class="w-56 px-3 py-2 font-normal">appSecret</th>
+              <th class="w-52 px-3 py-2 font-normal">回调签名密钥</th>
               <th class="w-40 px-3 py-2 font-normal">应用名称</th>
               <th class="w-44 px-3 py-2 font-normal">授权范围</th>
               <th class="w-36 px-3 py-2 font-normal">来源 IP</th>
@@ -106,6 +108,18 @@
                   class="absolute inset-y-0 left-0 w-0.5 bg-primary"
                 />
                 <span class="truncate font-mono text-xs" :title="a.appKey">{{ a.appKey }}</span>
+              </td>
+              <td class="px-3 py-2">
+                <span
+                  class="block truncate font-mono text-xs text-muted-foreground"
+                  :title="a.appSecret ? '在右侧检视器中查看和复制' : ''"
+                >{{ a.appSecret ? '••••••••' : '—' }}</span>
+              </td>
+              <td class="px-3 py-2">
+                <span
+                  class="block truncate font-mono text-xs text-muted-foreground"
+                  :title="a.callbackSecret ? '在右侧检视器中查看和复制' : ''"
+                >{{ a.callbackSecret ? '••••••••' : '—' }}</span>
               </td>
               <td class="truncate px-3 py-2" :title="a.appName">{{ a.appName }}</td>
               <td class="truncate px-3 py-2 font-mono text-xs text-muted-foreground" :title="a.scopes || ''">
