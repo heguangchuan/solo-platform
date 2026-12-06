@@ -9,11 +9,14 @@ import org.springframework.stereotype.Component;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
+import java.net.ConnectException;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.net.http.HttpClient;
+import java.net.http.HttpConnectTimeoutException;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.net.http.HttpTimeoutException;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -550,8 +553,23 @@ public class ZlmRestClient {
                 detail = e.getClass().getSimpleName();
             }
             log.warn("[流媒体] 调用异常 方法:{} URL:{} 错误:{}", method, url, detail);
-            throw new ServiceException("ZLM 调用异常: " + method + " @ " + url + " - " + detail);
+            // 对外只说清哪个节点出什么事，内部接口路径和异常类名留在日志里
+            throw new ServiceException("流媒体服务 " + server.getHostIp() + ":" + server.getHttpPort()
+                    + " " + transportFailure(e));
         }
+    }
+
+    private static String transportFailure(Exception e) {
+        if (e instanceof ConnectException) {
+            return "连接失败，请检查服务是否运行";
+        }
+        if (e instanceof HttpConnectTimeoutException) {
+            return "连接超时，请检查服务地址与网络";
+        }
+        if (e instanceof HttpTimeoutException) {
+            return "响应超时";
+        }
+        return "调用失败，请查看服务日志";
     }
 
     private static String urlEncodeForm(Map<String, String> params) {
