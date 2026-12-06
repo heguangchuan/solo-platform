@@ -50,6 +50,9 @@ public interface OpenApiConstants {
     String SCOPE_RECORD_CTRL = "gb:record:ctrl";
     String SCOPE_DOWNLOAD_CTRL = "gb:download:ctrl";
     String SCOPE_PTZ_CTRL = "gb:ptz:ctrl";
+    String SCOPE_CASCADE_READ = "gb:cascade:read";
+    String SCOPE_CASCADE_WRITE = "gb:cascade:write";
+    String SCOPE_CASCADE_SHARE = "gb:cascade:share";
     String SCOPE_CONTROL_CTRL = "gb:control:ctrl";
     String SCOPE_ALARM_READ = "gb:alarm:read";
     String SCOPE_POSITION_READ = "gb:position:read";
@@ -63,6 +66,9 @@ public interface OpenApiConstants {
     String SCOPE_NAME_RECORD_READ = "录像查询";
     String SCOPE_NAME_RECORD_CTRL = "录制控制";
     String SCOPE_NAME_PTZ_CTRL = "云台控制";
+    String SCOPE_NAME_CASCADE_READ = "级联平台查询";
+    String SCOPE_NAME_CASCADE_WRITE = "级联平台配置";
+    String SCOPE_NAME_CASCADE_SHARE = "目录推送管理";
 
     // ===== Webhook 事件类型 =====
     // 状态取值有穷，用 status 字段区分就行，不用每加一种状态就新加事件类型
