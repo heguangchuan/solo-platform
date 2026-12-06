@@ -36,7 +36,7 @@
         v-if="dragZoomMode"
         class="pointer-events-none absolute left-1/2 top-3 z-10 -translate-x-1/2 rounded-full bg-black/65 px-3 py-1 text-xs text-sky-200 backdrop-blur-sm"
       >
-        向右拖放大，向左拖缩小，Esc 退出
+        {{ dragZoomAction === 'in' ? '框选区域放大' : '框选区域缩小' }}，Esc 退出
       </div>
 
       <!-- 信息面板 -->
@@ -254,19 +254,32 @@
       <!-- 云台 / 预置位：两面板并排展开、相邻不重叠，可同时打开 -->
       <template v-if="showPtz">
         <div class="relative flex items-center">
-        <!-- 拉框缩放（设备端云台变倍） -->
+        <!-- 拉框缩放（设备端云台变倍）：框选区域一律按当前模式处理 -->
         <button
-          title="拉框缩放：向右拖放大，向左拖缩小"
+          title="拉框放大：框选区域放大到全屏"
           class="grid h-7 w-7 shrink-0 place-items-center rounded transition-colors"
           :class="
-            dragZoomMode
+            dragZoomMode && dragZoomAction === 'in'
               ? 'bg-sky-500/30 text-sky-200 hover:bg-sky-500/40'
               : 'text-white/70 hover:bg-white/10 hover:text-white'
           "
           data-menu-trigger
-          @click="toggleDragZoomMode"
+          @click="toggleDragZoomMode('in')"
         >
           <BoxSelect class="h-4 w-4" />
+        </button>
+        <button
+          title="拉框缩小：框选区域缩小显示"
+          class="grid h-7 w-7 shrink-0 place-items-center rounded transition-colors"
+          :class="
+            dragZoomMode && dragZoomAction === 'out'
+              ? 'bg-sky-500/30 text-sky-200 hover:bg-sky-500/40'
+              : 'text-white/70 hover:bg-white/10 hover:text-white'
+          "
+          data-menu-trigger
+          @click="toggleDragZoomMode('out')"
+        >
+          <BoxSelectMinus />
         </button>
         <!-- 云台控制 -->
         <button
@@ -910,7 +923,7 @@
  *
  * 业务相关操作（码流切换、收流切换、刷新、PTZ）通过 emit 抛出，由父组件处理。
  */
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, defineComponent, h, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import {
   Play,
   Pause,
@@ -938,6 +951,30 @@ import {
   Square,
   BoxSelect,
 } from 'lucide-vue-next'
+
+// 拉框缩小图标：lucide 没有带减号的框选，内联补一个
+const BoxSelectMinus = defineComponent({
+  setup() {
+    return () =>
+      h(
+        'svg',
+        {
+          viewBox: '0 0 24 24',
+          fill: 'none',
+          stroke: 'currentColor',
+          'stroke-width': 2,
+          'stroke-linecap': 'round',
+          'stroke-linejoin': 'round',
+          class: 'h-4 w-4',
+        },
+        [
+          h('path', { d: 'M6 2v14a2 2 0 0 0 2 2h14' }),
+          h('path', { d: 'M18 22V8a2 2 0 0 0-2-2H2' }),
+          h('line', { x1: 8, y1: 12, x2: 16, y2: 12 }),
+        ],
+      )
+  },
+})
 import type {
   GbAudioInfo,
   GbDragZoomRequest,
@@ -1459,19 +1496,22 @@ const onDoubleClick = () => {
 /* ---------------- 拉框缩放（设备端变倍） ---------------- */
 
 const dragZoomMode = ref(false)
+const dragZoomAction = ref<GbDragZoomRequest['action']>('in')
 // 橡皮筋矩形，坐标相对 stage
 const dragBox = ref({ active: false, x: 0, y: 0, w: 0, h: 0 })
 let rubberStartX = 0
 let rubberStartY = 0
 let rubberStage: DOMRect | null = null
 
-const toggleDragZoomMode = () => {
-  if (dragZoomMode.value) {
+const toggleDragZoomMode = (action: GbDragZoomRequest['action']) => {
+  // 同模式再点一次退出，不同模式直接切换
+  if (dragZoomMode.value && dragZoomAction.value === action) {
     dragZoomMode.value = false
     return
   }
   // 跟电子放大互斥，进模式先把画面复位
   if (isZoomed.value) resetZoom()
+  dragZoomAction.value = action
   dragZoomMode.value = true
 }
 
@@ -1510,18 +1550,16 @@ const onRubberMove = (e: MouseEvent) => {
   }
 }
 
-const onRubberUp = (e: MouseEvent) => {
+const onRubberUp = () => {
   window.removeEventListener('mousemove', onRubberMove)
   window.removeEventListener('mouseup', onRubberUp)
   const box = { ...dragBox.value }
   dragBox.value = { active: false, x: 0, y: 0, w: 0, h: 0 }
   const stage = rubberStage
   rubberStage = null
-  // 太小算误触；起手往右拖是放大，往左是缩小
+  // 太小算误触；方向不再决定缩放，由当前模式定
   if (!stage || box.w < 6 || box.h < 6) return
-  const action: GbDragZoomRequest['action'] =
-    e.clientX >= rubberStartX ? 'in' : 'out'
-  emitDragZoom(box, action, stage)
+  emitDragZoom(box, dragZoomAction.value, stage)
 }
 
 // 橡皮筋是相对播放窗口画的，设备要的是视频原始像素，得把黑边扣掉再换算

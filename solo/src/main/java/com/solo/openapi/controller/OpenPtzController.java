@@ -9,7 +9,11 @@ import com.solo.openapi.auth.RequireScope;
 import com.solo.openapi.constant.OpenApiConstants;
 import com.solo.openapi.constant.OpenApiErrorCode;
 import com.solo.openapi.exception.OpenApiException;
+import com.solo.openapi.request.OpenDragZoomRequest;
+import com.solo.openapi.request.OpenHomePositionRequest;
 import com.solo.openapi.request.OpenPtzControlRequest;
+import com.solo.openapi.request.OpenPtzLensRequest;
+import com.solo.openapi.request.OpenPtzWiperRequest;
 import com.solo.openapi.service.OpenCatalogService;
 import com.solo.openapi.support.OpenApiContextHolder;
 import com.solo.openapi.web.OpenApiResult;
@@ -101,5 +105,116 @@ public class OpenPtzController {
         String ptzCmd = SipUtils.buildPtzCmd(leftRight, upDown, inOut, speed, zoomSpeed);
         sipCommander.sendPtzCmd(device, req.getChannelId(), ptzCmd);
         return OpenApiResult.success(null, OpenApiContextHolder.requestId(request));
+    }
+
+    @Operation(summary = "拉框缩放")
+    @RequireScope(value = OpenApiConstants.SCOPE_PTZ_CTRL, name = OpenApiConstants.SCOPE_NAME_PTZ_CTRL)
+    @PostMapping("/drag-zoom")
+    public OpenApiResult<Void> dragZoom(@Valid @RequestBody OpenDragZoomRequest req, HttpServletRequest request) {
+        GbDeviceChannel channel = catalogService.resolveChannel(req.getDeviceId(), req.getChannelId());
+        req.setDeviceId(channel.getDeviceId());
+        req.setChannelId(channel.getChannelId());
+
+        boolean zoomIn = switch (req.getAction().toLowerCase()) {
+            case "in" -> true;
+            case "out" -> false;
+            default -> throw new OpenApiException(OpenApiErrorCode.PARAM_INVALID, "不支持的拉框指令: " + req.getAction());
+        };
+
+        GbDevice device = deviceService.lambdaQuery()
+                .eq(GbDevice::getDeviceId, req.getDeviceId())
+                .one();
+        if (device == null) {
+            throw new OpenApiException(OpenApiErrorCode.DEVICE_NOT_FOUND, "设备不存在: " + req.getDeviceId());
+        }
+        if (device.getStatus() == null || device.getStatus() != 1) {
+            throw new OpenApiException(OpenApiErrorCode.DEVICE_OFFLINE, "设备离线，无法控制");
+        }
+
+        sipCommander.sendDragZoomCmd(device, req.getChannelId(), zoomIn,
+                req.getLength(), req.getWidth(), req.getMidPointX(), req.getMidPointY(),
+                req.getLengthX(), req.getLengthY());
+        return OpenApiResult.success(null, OpenApiContextHolder.requestId(request));
+    }
+
+    @Operation(summary = "聚焦")
+    @RequireScope(value = OpenApiConstants.SCOPE_PTZ_CTRL, name = OpenApiConstants.SCOPE_NAME_PTZ_CTRL)
+    @PostMapping("/focus")
+    public OpenApiResult<Void> focus(@Valid @RequestBody OpenPtzLensRequest req, HttpServletRequest request) {
+        int dir = switch (req.getDirection().toLowerCase()) {
+            case "near" -> 1;
+            case "far" -> 2;
+            case "stop" -> 0;
+            default -> throw new OpenApiException(OpenApiErrorCode.PARAM_INVALID, "不支持的聚焦指令: " + req.getDirection());
+        };
+        int speed = speedInRange(req.getSpeed());
+        GbDeviceChannel channel = catalogService.resolveChannel(req.getDeviceId(), req.getChannelId());
+        GbDevice device = onlineDevice(channel.getDeviceId());
+        sipCommander.sendPtzCmd(device, channel.getChannelId(), SipUtils.buildPtzFocusCmd(dir, speed));
+        return OpenApiResult.success(null, OpenApiContextHolder.requestId(request));
+    }
+
+    @Operation(summary = "光圈")
+    @RequireScope(value = OpenApiConstants.SCOPE_PTZ_CTRL, name = OpenApiConstants.SCOPE_NAME_PTZ_CTRL)
+    @PostMapping("/iris")
+    public OpenApiResult<Void> iris(@Valid @RequestBody OpenPtzLensRequest req, HttpServletRequest request) {
+        int dir = switch (req.getDirection().toLowerCase()) {
+            case "open" -> 1;
+            case "close" -> 2;
+            case "stop" -> 0;
+            default -> throw new OpenApiException(OpenApiErrorCode.PARAM_INVALID, "不支持的光圈指令: " + req.getDirection());
+        };
+        int speed = speedInRange(req.getSpeed());
+        GbDeviceChannel channel = catalogService.resolveChannel(req.getDeviceId(), req.getChannelId());
+        GbDevice device = onlineDevice(channel.getDeviceId());
+        sipCommander.sendPtzCmd(device, channel.getChannelId(), SipUtils.buildPtzIrisCmd(dir, speed));
+        return OpenApiResult.success(null, OpenApiContextHolder.requestId(request));
+    }
+
+    @Operation(summary = "雨刷")
+    @RequireScope(value = OpenApiConstants.SCOPE_PTZ_CTRL, name = OpenApiConstants.SCOPE_NAME_PTZ_CTRL)
+    @PostMapping("/wiper")
+    public OpenApiResult<Void> wiper(@Valid @RequestBody OpenPtzWiperRequest req, HttpServletRequest request) {
+        boolean on = switch (req.getAction().toLowerCase()) {
+            case "on" -> true;
+            case "off" -> false;
+            default -> throw new OpenApiException(OpenApiErrorCode.PARAM_INVALID, "不支持的雨刷指令: " + req.getAction());
+        };
+        GbDeviceChannel channel = catalogService.resolveChannel(req.getDeviceId(), req.getChannelId());
+        GbDevice device = onlineDevice(channel.getDeviceId());
+        sipCommander.sendPtzCmd(device, channel.getChannelId(), SipUtils.buildPtzWiperCmd(on));
+        return OpenApiResult.success(null, OpenApiContextHolder.requestId(request));
+    }
+
+    @Operation(summary = "看守位")
+    @RequireScope(value = OpenApiConstants.SCOPE_PTZ_CTRL, name = OpenApiConstants.SCOPE_NAME_PTZ_CTRL)
+    @PostMapping("/home-position")
+    public OpenApiResult<Void> homePosition(@Valid @RequestBody OpenHomePositionRequest req, HttpServletRequest request) {
+        GbDeviceChannel channel = catalogService.resolveChannel(req.getDeviceId(), req.getChannelId());
+        GbDevice device = onlineDevice(channel.getDeviceId());
+        sipCommander.sendHomePositionCmd(device, channel.getChannelId(), req.isEnabled(),
+                req.getResetTime(), req.getPresetIndex());
+        return OpenApiResult.success(null, OpenApiContextHolder.requestId(request));
+    }
+
+    private GbDevice onlineDevice(String deviceId) {
+        GbDevice device = deviceService.lambdaQuery()
+                .eq(GbDevice::getDeviceId, deviceId)
+                .one();
+        if (device == null) {
+            throw new OpenApiException(OpenApiErrorCode.DEVICE_NOT_FOUND, "设备不存在: " + deviceId);
+        }
+        if (device.getStatus() == null || device.getStatus() != 1) {
+            throw new OpenApiException(OpenApiErrorCode.DEVICE_OFFLINE, "设备离线，无法控制");
+        }
+        return device;
+    }
+
+    private int speedInRange(Integer speed) {
+        int value = speed == null ? 5 : speed;
+        if (value < 0 || value > 15) {
+            throw new OpenApiException(OpenApiErrorCode.PARAM_INVALID, "speed 取值范围 0-15");
+        }
+        return value;
     }
 }
