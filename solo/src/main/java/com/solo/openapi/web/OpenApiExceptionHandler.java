@@ -1,6 +1,7 @@
 package com.solo.openapi.web;
 
 import com.solo.common.ServiceException;
+import com.solo.openapi.controller.OpenAppController;
 import com.solo.openapi.constant.OpenApiConstants;
 import com.solo.openapi.constant.OpenApiErrorCode;
 import com.solo.openapi.exception.OpenApiException;
@@ -23,7 +24,8 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
  */
 @Slf4j
 @Order(Ordered.HIGHEST_PRECEDENCE)
-@RestControllerAdvice(basePackages = "com.solo.openapi.controller")
+// 用 basePackageClasses 而非字符串，换包名时 IDE 重构会自动带上
+@RestControllerAdvice(basePackageClasses = OpenAppController.class)
 public class OpenApiExceptionHandler {
 
     @ExceptionHandler(OpenApiException.class)

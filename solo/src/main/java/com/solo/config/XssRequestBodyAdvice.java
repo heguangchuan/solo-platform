@@ -1,5 +1,6 @@
 package com.solo.config;
 
+import com.solo.SoloApplication;
 import com.solo.common.utils.XssUtils;
 import org.springframework.core.MethodParameter;
 import org.springframework.http.HttpInputMessage;
@@ -20,6 +21,8 @@ import java.util.Map;
 @ControllerAdvice(annotations = {RestController.class, Controller.class})
 public class XssRequestBodyAdvice extends RequestBodyAdviceAdapter {
 
+    // 从启动类取根包，换包名或新增模块都不用改这里
+    private static final String BASE_PACKAGE = SoloApplication.class.getPackage().getName();
 
     @Override
     public boolean supports(MethodParameter methodParameter, Type targetType,
@@ -142,7 +145,7 @@ public class XssRequestBodyAdvice extends RequestBodyAdviceAdapter {
         if (valuePackage == null) {
             return false;
         }
-        String packageName = valuePackage.getName();
-        return packageName.startsWith("com.solo.request") || packageName.startsWith("com.solo.controller");
+        // 按包层级判断，不能用 startsWith("com.solo")——那会误匹配 com.solo2 这类包
+        return valuePackage.getName().startsWith(BASE_PACKAGE + ".");
     }
 }

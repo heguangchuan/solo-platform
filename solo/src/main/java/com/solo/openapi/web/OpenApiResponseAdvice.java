@@ -3,6 +3,7 @@ package com.solo.openapi.web;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.ObjectMapper;
 import com.solo.common.Result;
+import com.solo.openapi.controller.OpenAppController;
 import com.solo.openapi.support.OpenApiContextHolder;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
@@ -18,7 +19,8 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseBodyAdvice;
  * 把开放 Controller 的返回值统一包成 {@link OpenApiResult}（含 requestId）。
  * Controller 直接返回业务对象即可。
  */
-@RestControllerAdvice(basePackages = "com.solo.openapi.controller")
+// 用 basePackageClasses 而非字符串，换包名时 IDE 重构会自动带上
+@RestControllerAdvice(basePackageClasses = OpenAppController.class)
 @RequiredArgsConstructor
 public class OpenApiResponseAdvice implements ResponseBodyAdvice<Object> {
 

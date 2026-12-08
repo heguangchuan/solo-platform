@@ -1,5 +1,6 @@
 package com.solo.config;
 
+import com.solo.SoloApplication;
 import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.info.Contact;
@@ -14,6 +15,9 @@ import org.springframework.context.annotation.Configuration;
 
 @Configuration
 public class Knife4jConfig {
+
+    // 从启动类取根包，新项目改包名或加模块都不用同步改下面的分组
+    private static final String BASE_PACKAGE = SoloApplication.class.getPackage().getName();
 
     @Bean
     public OpenAPI customOpenAPI() {
@@ -44,7 +48,7 @@ public class Knife4jConfig {
     public GroupedOpenApi systemGroup() {
         return GroupedOpenApi.builder()
                 .group("系统管理")
-                .packagesToScan("com.solo.system.controller")
+                .packagesToScan(BASE_PACKAGE + ".system.controller")
                 .build();
     }
 
@@ -52,7 +56,7 @@ public class Knife4jConfig {
     public GroupedOpenApi gb28181Group() {
         return GroupedOpenApi.builder()
                 .group("国标")
-                .packagesToScan("com.solo.gb28181.controller")
+                .packagesToScan(BASE_PACKAGE + ".gb28181.controller")
                 .build();
     }
 
@@ -60,7 +64,7 @@ public class Knife4jConfig {
     public GroupedOpenApi onvifGroup() {
         return GroupedOpenApi.builder()
                 .group("ONVIF")
-                .packagesToScan("com.solo.onvif.controller")
+                .packagesToScan(BASE_PACKAGE + ".onvif.controller")
                 .build();
     }
 
@@ -68,7 +72,7 @@ public class Knife4jConfig {
     public GroupedOpenApi mediaGroup() {
         return GroupedOpenApi.builder()
                 .group("媒体节点")
-                .packagesToScan("com.solo.media.controller")
+                .packagesToScan(BASE_PACKAGE + ".media.controller")
                 .build();
     }
 
@@ -76,7 +80,7 @@ public class Knife4jConfig {
     public GroupedOpenApi openApiGroup() {
         return GroupedOpenApi.builder()
                 .group("开放平台")
-                .packagesToScan("com.solo.openapi.controller")
+                .packagesToScan(BASE_PACKAGE + ".openapi.controller")
                 .build();
     }
 }

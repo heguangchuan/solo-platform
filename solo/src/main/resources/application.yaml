@@ -10,7 +10,6 @@ spring:
 
 mybatis-plus:
   mapper-locations: classpath:mapper/**/*.xml
-  type-aliases-package: com.solo.entity
   global-config:
     db-config:
       logic-delete-field: deleted
@@ -26,5 +25,4 @@ openapi:
 
 logging:
   level:
-    com.solo: info
     gov.nist: warn

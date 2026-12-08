@@ -1,5 +1,8 @@
 package com.solo.gb28181.sip;
 
+import com.solo.gb28181.sip.log.Slf4jServerLogger;
+import com.solo.gb28181.sip.log.Slf4jStackLogger;
+
 import java.util.Properties;
 
 /**
@@ -46,8 +49,9 @@ public final class SipProperties {
         // 必须始终设置 STACK_LOGGER / SERVER_LOGGER：JAIN-SIP 构造 SipStack 时无条件 Class.forName 加载
         // 这两个类，若不设置则回落到 gov.nist.javax.sip.stack.StackLoggerImpl（依赖 log4j 1.x），
         // Spring Boot 4 没有 log4j 1.x 会抛 NoClassDefFoundError。
-        p.setProperty("gov.nist.javax.sip.STACK_LOGGER", "com.solo.gb28181.sip.log.Slf4jStackLogger");
-        p.setProperty("gov.nist.javax.sip.SERVER_LOGGER", "com.solo.gb28181.sip.log.Slf4jServerLogger");
+        // 用 class.getName() 而不是字符串，换包名时不会漏改导致 Class.forName 失败。
+        p.setProperty("gov.nist.javax.sip.STACK_LOGGER", Slf4jStackLogger.class.getName());
+        p.setProperty("gov.nist.javax.sip.SERVER_LOGGER", Slf4jServerLogger.class.getName());
         // 报文全文日志一律关闭：JAIN-SIP 的 LOG_MESSAGE_CONTENT 打的是全量报文且依赖 gov.nist logger
         // 才能调出来；本项目侧也不再按业务场景打印（ADR-033 移除 SipMessageLogger）。
         // 排查 SIP 报文走 tcpdump / wireshark 等专业工具。
