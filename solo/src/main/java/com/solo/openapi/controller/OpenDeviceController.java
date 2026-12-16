@@ -35,7 +35,7 @@ public class OpenDeviceController {
     private final GbDeviceService deviceService;
 
     @Operation(summary = "设备详情")
-    @RequireScope(value = "device:detail", name = "详情", group = "设备权限")
+    @RequireScope(value = "device:detail", name = "设备详情", group = "设备权限")
     @GetMapping("/{deviceId}")
     public OpenApiResult<GbDevice> device(@PathVariable String deviceId, HttpServletRequest request) {
         return OpenApiResult.success(catalogService.deviceDetail(deviceId),
@@ -43,7 +43,7 @@ public class OpenDeviceController {
     }
 
     @Operation(summary = "设备状态检测")
-    @RequireScope(value = "device:detect", name = "检测", group = "设备权限")
+    @RequireScope(value = "device:detect", name = "设备检测", group = "设备权限")
     @PostMapping("/detect")
     public OpenApiResult<GbDeviceDetectResponse> detect(@Valid @RequestBody OpenDeviceDetectRequest req,
                                                         HttpServletRequest request) {

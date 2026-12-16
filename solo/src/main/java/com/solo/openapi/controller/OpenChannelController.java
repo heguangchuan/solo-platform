@@ -1,5 +1,7 @@
 package com.solo.openapi.controller;
 
+import org.springframework.web.bind.annotation.*;
+
 import com.solo.gb28181.entity.GbDeviceChannel;
 import com.solo.gb28181.request.PlayStartRequest;
 import com.solo.gb28181.request.PlayStopRequest;
@@ -15,17 +17,11 @@ import com.solo.openapi.exception.OpenApiException;
 import com.solo.openapi.service.OpenCatalogService;
 import com.solo.openapi.support.OpenApiContextHolder;
 import com.solo.openapi.web.OpenApiResult;
+
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
 
 /**
  * 开放 API 通道能力：按国标编码查询通道详情，以及通道实时点播。
@@ -42,7 +38,7 @@ public class OpenChannelController {
     private final ViewTokenSigner viewTokenSigner;
 
     @Operation(summary = "通道详情")
-    @RequireScope(value = "channel:detail", name = "详情", group = "通道权限")
+    @RequireScope(value = "channel:detail", name = "通道详情", group = "通道权限")
     @GetMapping("/{channelId}")
     public OpenApiResult<GbDeviceChannel> channel(@PathVariable String channelId,
                                                   @RequestParam(required = false) String deviceId,
@@ -52,7 +48,7 @@ public class OpenChannelController {
     }
 
     @Operation(summary = "开始点播")
-    @RequireScope(value = "channel:play", name = "点播", group = "通道权限")
+    @RequireScope(value = "channel:play:start", name = "通道点播", group = "通道权限")
     @PostMapping("/play/start")
     public OpenApiResult<PlayResultResponse> playStart(@RequestBody PlayStartRequest req, HttpServletRequest request) {
         ViewActor actor = openAppActor(request);
@@ -66,7 +62,7 @@ public class OpenChannelController {
     }
 
     @Operation(summary = "停止点播")
-    @RequireScope(value = "channel:play", name = "点播", group = "通道权限")
+    @RequireScope(value = "channel:play:stop", name = "停止点播", group = "通道权限")
     @PostMapping("/play/stop")
     public OpenApiResult<Void> playStop(@RequestBody PlayStopRequest req, HttpServletRequest request) {
         playService.stop(req);

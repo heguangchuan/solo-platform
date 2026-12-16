@@ -1,26 +1,26 @@
 <template>
-  <div class="space-y-1.5">
-    <div v-if="loading" class="flex items-center gap-2 py-1 text-xs text-muted-foreground">
+  <div class="flex flex-wrap gap-x-4 gap-y-2">
+    <div v-if="loading" class="flex items-center gap-2 text-xs text-muted-foreground">
       <IconLoader2 class="size-3.5 animate-spin" />
-      正在加载事件目录…
+      加载中…
     </div>
 
-    <div v-else-if="error" class="flex flex-col items-start gap-1 text-xs">
+    <div v-else-if="error" class="flex items-center gap-2 text-xs">
       <span class="text-destructive">{{ error }}</span>
-      <Button variant="ghost" size="sm" class="h-7 text-xs" @click="load">重试</Button>
+      <Button variant="ghost" size="sm" class="h-6 px-1.5 text-xs" @click="load">重试</Button>
     </div>
 
     <template v-else>
       <label
         v-for="event in events"
         :key="event.code"
-        class="flex cursor-pointer items-start gap-2 rounded-md border border-border px-2 py-1.5 hover:bg-muted/40"
+        class="flex cursor-pointer items-center gap-1.5 text-xs"
       >
         <Checkbox
           as="span"
           :model-value="selectedCodes.includes(event.code)"
           tabindex="-1"
-          class="pointer-events-none mt-0.5 inline-block"
+          class="pointer-events-none inline-block"
         />
         <input
           type="checkbox"
@@ -28,30 +28,10 @@
           :checked="selectedCodes.includes(event.code)"
           @change="toggle(event.code)"
         />
-        <span class="min-w-0 flex-1">
-          <span class="block text-xs">{{ event.name }}</span>
-          <span class="block font-mono text-[11px] text-muted-foreground">{{ event.code }}</span>
-          <span class="block text-[11px] text-muted-foreground">{{ event.description }}</span>
-        </span>
+        {{ event.name }}
       </label>
 
-      <div v-if="!events.length" class="py-1 text-xs text-muted-foreground">暂无可订阅事件</div>
-
-      <div
-        v-if="unknownCodes.length"
-        class="flex flex-wrap items-center gap-1 text-[11px] text-amber-500"
-      >
-        <span>目录中不存在（保存前请移除）：</span>
-        <button
-          v-for="code in unknownCodes"
-          :key="code"
-          type="button"
-          class="rounded bg-amber-500/10 px-1 font-mono hover:bg-amber-500/20"
-          @click="toggle(code)"
-        >
-          {{ code }} ×
-        </button>
-      </div>
+      <span v-if="!events.length" class="text-xs text-muted-foreground">暂无可订阅事件</span>
     </template>
   </div>
 </template>
@@ -71,7 +51,6 @@ const emit = defineEmits<{
 
 const events = ref<OpenApiEvent[]>([])
 const loading = ref(false)
-const loaded = ref(false)
 const error = ref('')
 
 const selectedCodes = computed(() =>
@@ -81,18 +60,11 @@ const selectedCodes = computed(() =>
     .filter(Boolean),
 )
 
-const unknownCodes = computed(() =>
-  loaded.value
-    ? selectedCodes.value.filter((code) => !events.value.some((event) => event.code === code))
-    : [],
-)
-
 const load = async () => {
   loading.value = true
   error.value = ''
   try {
     events.value = (await getOpenApiEventListApi()).data
-    loaded.value = true
   } catch {
     error.value = '事件目录加载失败'
   } finally {

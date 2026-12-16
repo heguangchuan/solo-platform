@@ -1,7 +1,7 @@
 <template>
   <div class="flex h-full flex-col">
     <!-- 头部 -->
-    <div class="flex items-center gap-3">
+    <div class="flex shrink-0 items-center gap-3">
       <div
         class="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-primary/10 text-primary"
       >
@@ -21,21 +21,15 @@
       </Button>
     </div>
 
-    <div class="my-4 h-px bg-border" />
-
-    <!-- 创建/换钥成功：这里方便立即复制，密钥在下方「密钥」区也可随时查看 -->
-    <section v-if="createdSecret || rotatedSecret" class="mb-4">
+    <!-- 创建/换钥成功：方便立即复制明文密钥 -->
+    <section v-if="createdSecret || rotatedSecret" class="mt-4">
       <div class="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3">
         <div class="flex items-center gap-1.5 text-[13px] font-medium text-amber-600 dark:text-amber-400">
           <IconAlertTriangle class="h-4 w-4" />
-          已创建/换钥，密钥在下方「密钥」区可随时查看和复制
+          已创建/换钥，密钥在下方「密钥」区也可随时查看和复制
         </div>
         <div class="mt-3 space-y-2">
-          <SecretRow
-            v-if="createdSecret"
-            label="appKey"
-            :value="createdSecret.appKey"
-          />
+          <SecretRow v-if="createdSecret" label="appKey" :value="createdSecret.appKey" />
           <SecretRow
             label="appSecret"
             :value="createdSecret?.appSecret || rotatedSecret"
@@ -52,205 +46,209 @@
       </div>
     </section>
 
+    <!-- 常规表单：按 tab 分区 -->
     <template v-else>
-      <!-- 基本信息 -->
-      <section>
-        <h4 class="mb-3.5 text-[13px] font-medium">{{ creating ? '应用信息' : '基本信息' }}</h4>
-        <div class="space-y-3">
-          <div class="flex gap-3">
-            <Label class="w-20 shrink-0 pt-1.5 text-xs text-muted-foreground">
-              应用名称<span class="ml-0.5 text-destructive">*</span>
-            </Label>
-            <div class="min-w-0 flex-1">
-              <Input v-model="form.appName" class="h-8 text-xs" placeholder="便于后台识别，如 XX 小区平台" />
-              <p v-if="errors.appName" class="mt-1 text-[11px] text-destructive">{{ errors.appName }}</p>
-            </div>
-          </div>
+      <Tabs v-model="activeTab" class="mt-3 flex min-h-0 flex-1 flex-col gap-0">
+        <TabsList class="w-full shrink-0">
+          <TabsTrigger value="basic">基本信息</TabsTrigger>
+          <TabsTrigger value="scope">授权范围</TabsTrigger>
+          <TabsTrigger value="callback">回调配额</TabsTrigger>
+        </TabsList>
 
-          <div class="flex gap-3">
-            <Label class="w-20 shrink-0 pt-1.5 text-xs text-muted-foreground">授权范围</Label>
-            <div class="min-w-0 flex-1">
-              <OpenAppScopeSelect v-model="form.scopes" />
-              <p class="mt-1 text-[11px] text-muted-foreground">
-                来自开放接口注解，留空则无任何接口权限
-              </p>
-            </div>
-          </div>
+        <div class="mt-4 min-h-0 flex-1 overflow-y-auto pr-1">
+          <!-- 基本信息 -->
+          <TabsContent value="basic" class="mt-0 space-y-4">
+            <section>
+              <h4 class="mb-3.5 text-[13px] font-medium">应用信息</h4>
+              <div class="space-y-3">
+                <div class="flex gap-3">
+                  <Label class="w-20 shrink-0 pt-1.5 text-xs text-muted-foreground">
+                    应用名称<span class="ml-0.5 text-destructive">*</span>
+                  </Label>
+                  <div class="min-w-0 flex-1">
+                    <Input
+                      v-model="form.appName"
+                      class="h-8 text-xs"
+                      placeholder="便于后台识别，如 XX 小区平台"
+                    />
+                    <p v-if="errors.appName" class="mt-1 text-[11px] text-destructive">
+                      {{ errors.appName }}
+                    </p>
+                  </div>
+                </div>
 
-          <div class="flex gap-3">
-            <Label class="w-20 shrink-0 pt-1.5 text-xs text-muted-foreground">IP 白名单</Label>
-            <div class="min-w-0 flex-1">
-              <textarea
-                v-model="form.ipWhitelist"
-                rows="2"
-                class="w-full resize-none rounded-md border border-border bg-transparent px-2 py-1.5 font-mono text-xs outline-none focus:bg-muted/70"
-                placeholder="203.0.113.10"
-              />
-              <p v-if="form.ipWhitelist?.trim()" class="mt-1 text-[11px] text-muted-foreground">
-                多个用逗号分隔；整段网段可写 CIDR，如 203.0.113.0/24。只接受字面量 IP，不支持域名
-              </p>
-              <p v-else class="mt-1 text-[11px] text-amber-500">
-                未限制来源 IP：密钥一旦泄露，任何地址都能调用
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
+                <div class="flex gap-3">
+                  <Label class="w-20 shrink-0 pt-1.5 text-xs text-muted-foreground">IP 白名单</Label>
+                  <div class="min-w-0 flex-1">
+                    <textarea
+                      v-model="form.ipWhitelist"
+                      rows="2"
+                      class="w-full resize-none rounded-md border border-border bg-transparent px-2 py-1.5 font-mono text-xs outline-none focus:bg-muted/70"
+                      placeholder="203.0.113.10"
+                    />
+                    <p v-if="form.ipWhitelist?.trim()" class="mt-1 text-[11px] text-muted-foreground">
+                      多个用逗号分隔；整段网段可写 CIDR，如 203.0.113.0/24。只接受字面量 IP，不支持域名
+                    </p>
+                    <p v-else class="mt-1 text-[11px] text-amber-500">
+                      未限制来源 IP：密钥一旦泄露，任何地址都能调用
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </section>
 
-      <div class="my-4 h-px bg-border" />
+            <!-- 已有应用：密钥、状态与操作都归在基本信息 -->
+            <template v-if="!creating && app">
+              <div class="h-px bg-border" />
 
-      <!-- 回调与配额 -->
-      <section>
-        <h4 class="mb-3.5 text-[13px] font-medium">回调与配额</h4>
-        <div class="space-y-3">
-          <div class="flex gap-3">
-            <Label class="w-20 shrink-0 pt-1.5 text-xs text-muted-foreground">回调地址</Label>
-            <Input
-              v-model="form.callbackUrl"
-              class="h-8 flex-1 font-mono text-xs"
-              placeholder="https://对方域名/webhook，留空不推送"
-            />
-          </div>
+              <section>
+                <h4 class="mb-3.5 text-[13px] font-medium">密钥</h4>
+                <div class="space-y-2">
+                  <SecretRow v-if="app.appKey" label="appKey" :value="app.appKey" />
+                  <SecretRow v-if="app.appSecret" label="appSecret" :value="app.appSecret" />
+                  <SecretRow v-if="app.callbackSecret" label="回调密钥" :value="app.callbackSecret" />
+                  <p v-if="!app.appSecret && !app.callbackSecret" class="text-xs text-muted-foreground">
+                    暂无密钥信息
+                  </p>
+                </div>
+              </section>
 
-          <div class="flex gap-3">
-            <Label class="w-20 shrink-0 pt-1.5 text-xs text-muted-foreground">订阅事件</Label>
-            <div class="min-w-0 flex-1">
-              <OpenAppEventSelect v-model="form.eventSubscriptions" />
-              <p class="mt-1 text-[11px] text-muted-foreground">勾选后事件将推送到上方回调地址</p>
-            </div>
-          </div>
+              <div class="h-px bg-border" />
 
-          <div class="flex items-center gap-3">
-            <Label class="w-20 shrink-0 text-xs text-muted-foreground">QPS 上限</Label>
-            <Input
-              v-model.number="form.qpsLimit"
-              type="number"
-              min="0"
-              class="h-8 w-32 font-mono text-xs"
-            />
-            <span class="text-[11px] text-muted-foreground">0 表示不限</span>
-          </div>
+              <section>
+                <h4 class="mb-3.5 text-[13px] font-medium">运行状态</h4>
+                <div class="space-y-2 text-xs">
+                  <div class="flex items-center justify-between">
+                    <span class="text-muted-foreground">当前状态</span>
+                    <span :class="app.status === 1 ? 'text-emerald-500' : 'text-muted-foreground'">
+                      {{ app.status === 1 ? '启用中' : '已停用' }}
+                    </span>
+                  </div>
+                  <div class="flex items-center justify-between">
+                    <span class="text-muted-foreground">过期时间</span>
+                    <span class="font-mono">{{ app.expireTime || '永不过期' }}</span>
+                  </div>
+                  <div v-if="app.oldSecretExpireTime" class="flex items-center justify-between">
+                    <span class="text-muted-foreground">旧密钥失效时间</span>
+                    <span class="font-mono text-amber-500">{{ app.oldSecretExpireTime }}</span>
+                  </div>
+                </div>
+              </section>
 
-          <div class="flex items-center gap-3">
-            <Label class="w-20 shrink-0 text-xs text-muted-foreground">日调用量</Label>
-            <Input
-              v-model.number="form.dailyLimit"
-              type="number"
-              min="0"
-              class="h-8 w-32 font-mono text-xs"
-            />
-            <span class="text-[11px] text-muted-foreground">0 表示不限</span>
-          </div>
+              <div class="h-px bg-border" />
 
-          <div class="flex gap-3">
-            <Label class="w-20 shrink-0 pt-1.5 text-xs text-muted-foreground">过期时间</Label>
-            <div class="min-w-0 flex-1">
+              <section class="space-y-2">
+                <h4 class="mb-1 text-[13px] font-medium">密钥与启停</h4>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  class="w-full"
+                  :loading="rotating"
+                  @click="onRotate"
+                >
+                  <IconRefresh class="h-3.5 w-3.5" />
+                  更换接口密钥（旧密钥保留过渡期）
+                </Button>
+
+                <Button
+                  v-if="app.status === 1"
+                  variant="outline"
+                  size="sm"
+                  class="w-full"
+                  @click="onToggle(false)"
+                >
+                  <IconBan class="h-3.5 w-3.5" />
+                  停用应用
+                </Button>
+                <Button v-else size="sm" class="w-full" @click="onToggle(true)">
+                  <IconCircleCheck class="h-3.5 w-3.5" />
+                  启用应用
+                </Button>
+
+                <Button
+                  variant="destructive"
+                  size="sm"
+                  class="w-full"
+                  :loading="deleting"
+                  @click="onDelete"
+                >
+                  <IconTrash class="h-3.5 w-3.5" />
+                  删除应用
+                </Button>
+              </section>
+            </template>
+          </TabsContent>
+
+          <!-- 授权范围 -->
+          <TabsContent value="scope" class="mt-0">
+            <OpenAppScopePanel v-model="form.scopes" />
+          </TabsContent>
+
+          <!-- 回调与配额 -->
+          <TabsContent value="callback" class="mt-0 space-y-3">
+            <div class="flex gap-3">
+              <Label class="w-20 shrink-0 pt-1.5 text-xs text-muted-foreground">回调地址</Label>
               <Input
-                v-model="form.expireTime"
-                class="h-8 font-mono text-xs"
-                placeholder="yyyy-MM-dd HH:mm:ss"
+                v-model="form.callbackUrl"
+                class="h-8 flex-1 font-mono text-xs"
+                placeholder="https://对方域名/webhook，留空不推送"
               />
-              <p class="mt-1 text-[11px] text-muted-foreground">留空永不过期</p>
             </div>
-          </div>
 
-          <div class="flex gap-3">
-            <Label class="w-20 shrink-0 pt-1.5 text-xs text-muted-foreground">备注</Label>
-            <Input v-model="form.remark" class="h-8 flex-1 text-xs" placeholder="备注（可选）" />
-          </div>
+            <div class="flex gap-3">
+              <Label class="w-20 shrink-0 pt-1.5 text-xs text-muted-foreground">订阅事件</Label>
+              <div class="min-w-0 flex-1">
+                <OpenAppEventSelect v-model="form.eventSubscriptions" />
+                <p class="mt-1 text-[11px] text-muted-foreground">勾选后事件将推送到上方回调地址</p>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-3">
+              <Label class="w-20 shrink-0 text-xs text-muted-foreground">QPS 上限</Label>
+              <Input
+                v-model.number="form.qpsLimit"
+                type="number"
+                min="0"
+                class="h-8 w-32 font-mono text-xs"
+              />
+              <span class="text-[11px] text-muted-foreground">0 表示不限</span>
+            </div>
+
+            <div class="flex items-center gap-3">
+              <Label class="w-20 shrink-0 text-xs text-muted-foreground">日调用量</Label>
+              <Input
+                v-model.number="form.dailyLimit"
+                type="number"
+                min="0"
+                class="h-8 w-32 font-mono text-xs"
+              />
+              <span class="text-[11px] text-muted-foreground">0 表示不限</span>
+            </div>
+
+            <div class="flex gap-3">
+              <Label class="w-20 shrink-0 pt-1.5 text-xs text-muted-foreground">过期时间</Label>
+              <div class="min-w-0 flex-1">
+                <Input
+                  v-model="form.expireTime"
+                  class="h-8 font-mono text-xs"
+                  placeholder="yyyy-MM-dd HH:mm:ss"
+                />
+                <p class="mt-1 text-[11px] text-muted-foreground">留空永不过期</p>
+              </div>
+            </div>
+
+            <div class="flex gap-3">
+              <Label class="w-20 shrink-0 pt-1.5 text-xs text-muted-foreground">备注</Label>
+              <Input v-model="form.remark" class="h-8 flex-1 text-xs" placeholder="备注（可选）" />
+            </div>
+          </TabsContent>
         </div>
-      </section>
+      </Tabs>
 
-      <div class="mt-4 flex justify-end gap-2">
+      <div class="mt-3 flex shrink-0 justify-end gap-2 border-t border-border pt-3">
         <Button size="sm" variant="outline" @click="emit('close')">取消</Button>
         <Button size="sm" :loading="saving" @click="onSave">保存</Button>
       </div>
-
-      <!-- 已有应用：状态与密钥操作 -->
-      <template v-if="!creating && app">
-        <div class="my-4 h-px bg-border" />
-
-        <section>
-          <h4 class="mb-3.5 text-[13px] font-medium">密钥</h4>
-          <div class="space-y-2">
-            <SecretRow v-if="app.appKey" label="appKey" :value="app.appKey" />
-            <SecretRow v-if="app.appSecret" label="appSecret" :value="app.appSecret" />
-            <SecretRow v-if="app.callbackSecret" label="回调密钥" :value="app.callbackSecret" />
-            <p v-if="!app.appSecret && !app.callbackSecret" class="text-xs text-muted-foreground">
-              暂无密钥信息
-            </p>
-          </div>
-        </section>
-
-        <div class="my-4 h-px bg-border" />
-
-        <section>
-          <h4 class="mb-3.5 text-[13px] font-medium">运行状态</h4>
-          <div class="space-y-2 text-xs">
-            <div class="flex items-center justify-between">
-              <span class="text-muted-foreground">当前状态</span>
-              <span :class="app.status === 1 ? 'text-emerald-500' : 'text-muted-foreground'">
-                {{ app.status === 1 ? '启用中' : '已停用' }}
-              </span>
-            </div>
-            <div class="flex items-center justify-between">
-              <span class="text-muted-foreground">过期时间</span>
-              <span class="font-mono">{{ app.expireTime || '永不过期' }}</span>
-            </div>
-            <div v-if="app.oldSecretExpireTime" class="flex items-center justify-between">
-              <span class="text-muted-foreground">旧密钥失效时间</span>
-              <span class="font-mono text-amber-500">{{ app.oldSecretExpireTime }}</span>
-            </div>
-          </div>
-        </section>
-
-        <div class="my-4 h-px bg-border" />
-
-        <section class="space-y-2">
-          <h4 class="mb-1 text-[13px] font-medium">密钥与启停</h4>
-          <Button
-            variant="outline"
-            size="sm"
-            class="w-full"
-            :loading="rotating"
-            @click="onRotate"
-          >
-            <IconRefresh class="h-3.5 w-3.5" />
-            更换接口密钥（旧密钥保留过渡期）
-          </Button>
-
-          <Button
-            v-if="app.status === 1"
-            variant="outline"
-            size="sm"
-            class="w-full"
-            @click="onToggle(false)"
-          >
-            <IconBan class="h-3.5 w-3.5" />
-            停用应用
-          </Button>
-          <Button
-            v-else
-            size="sm"
-            class="w-full"
-            @click="onToggle(true)"
-          >
-            <IconCircleCheck class="h-3.5 w-3.5" />
-            启用应用
-          </Button>
-
-          <Button
-            variant="destructive"
-            size="sm"
-            class="w-full"
-            :loading="deleting"
-            @click="onDelete"
-          >
-            <IconTrash class="h-3.5 w-3.5" />
-            删除应用
-          </Button>
-        </section>
-      </template>
     </template>
   </div>
 </template>
@@ -267,8 +265,9 @@ import {
   IconTrash,
 } from '@tabler/icons-vue'
 import SecretRow from './SecretRow.vue'
-import OpenAppScopeSelect from './OpenAppScopeSelect.vue'
+import OpenAppScopePanel from './OpenAppScopePanel.vue'
 import OpenAppEventSelect from './OpenAppEventSelect.vue'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import type { OpenApp, OpenAppCreatedSecret, OpenAppSaveRequest } from '@/types/api'
 import {
   createOpenAppApi,
@@ -325,6 +324,7 @@ const rotating = ref(false)
 const deleting = ref(false)
 const createdSecret = ref<OpenAppCreatedSecret | null>(null)
 const rotatedSecret = ref('')
+const activeTab = ref<'basic' | 'scope' | 'callback'>('basic')
 
 watch(
   () => props.app?.id,
@@ -332,6 +332,7 @@ watch(
     Object.assign(form, buildForm())
     errors.appName = ''
     rotatedSecret.value = ''
+    activeTab.value = 'basic'
   },
 )
 

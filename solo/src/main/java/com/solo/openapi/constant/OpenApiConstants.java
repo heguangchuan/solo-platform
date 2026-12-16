@@ -48,12 +48,6 @@ public interface OpenApiConstants {
     // 预留，还没埋点
     String EVENT_CHANNEL_STATUS = "channel:status";
 
-    /** @deprecated 旧版细分事件，webhook 统一用 {@link #EVENT_DEVICE_STATUS} */
-    @Deprecated
-    String EVENT_DEVICE_ONLINE = "device.online";
-    /** @deprecated 旧版细分事件，webhook 统一用 {@link #EVENT_DEVICE_STATUS} */
-    @Deprecated
-    String EVENT_DEVICE_OFFLINE = "device.offline";
     String EVENT_DEVICE_ALARM = "device.alarm";
 
     /** 请求上下文里的应用属性名 */

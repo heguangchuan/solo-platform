@@ -23,15 +23,16 @@
 
 | scope | 权限项 | 可调用接口 |
 |---|---|---|
-| `device:detail` | 详情 | `GET /open-api/v1/device/{deviceId}` |
-| `device:detect` | 检测 | `POST /open-api/v1/device/detect` |
+| `device:detail` | 设备详情 | `GET /open-api/v1/device/{deviceId}` |
+| `device:detect` | 设备检测 | `POST /open-api/v1/device/detect` |
 
 **通道权限**
 
 | scope | 权限项 | 可调用接口 |
 |---|---|---|
-| `channel:detail` | 详情 | `GET /open-api/v1/channel/{channelId}` |
-| `channel:play` | 点播 | `POST /open-api/v1/channel/play/start`、`POST /open-api/v1/channel/play/stop` |
+| `channel:detail` | 通道详情 | `GET /open-api/v1/channel/{channelId}` |
+| `channel:play:start` | 通道点播 | `POST /open-api/v1/channel/play/start` |
+| `channel:play:stop` | 停止点播 | `POST /open-api/v1/channel/play/stop` |
 
 > 创建应用时授予对应 scope 后即可调用该接口；未授予时返回 `40303`（`SCOPE_DENIED`）。每个接口的请求/响应明细见第 5 节，按同一 scope 归组。
 
@@ -55,8 +56,8 @@
 创建应用时请平台方一并确认：
 
 - 按需授予 scope（决定该应用能调用哪些接口），在管理后台按「设备权限 / 通道权限」勾选：
-  - 设备权限：`device:detail`（详情）、`device:detect`（检测）
-  - 通道权限：`channel:detail`（详情）、`channel:play`（点播，含开始与停止）
+  - 设备权限：`device:detail`（设备详情）、`device:detect`（设备检测）
+  - 通道权限：`channel:detail`（通道详情）、`channel:play:start`（通道点播）、`channel:play:stop`（停止点播）
 - 按需配置 IP 白名单：只接受字面量 IP / CIDR（如 `203.0.113.10`、`10.0.0.0/8`、`2001:db8::/32`），保存时校验；留空表示不限制来源，应用列表会标为「不限」
 - 按需设置 QPS 与日调用量配额
 
@@ -191,8 +192,8 @@ X-Signature = lower_hex( HMAC_SHA256(待签名串, appSecret) )
 | 设备权限 | `device:detail` | `GET /open-api/v1/device/{deviceId}` | 待补充 |
 | 设备权限 | `device:detect` | `POST /open-api/v1/device/detect` | 待补充 |
 | 通道权限 | `channel:detail` | `GET /open-api/v1/channel/{channelId}` | 待补充 |
-| 通道权限 | `channel:play` | `POST /open-api/v1/channel/play/start` | 待补充（参数与响应示例见 [第 6 节](#6-bruno-快速调通)） |
-| 通道权限 | `channel:play` | `POST /open-api/v1/channel/play/stop` | 待补充（示例见 [第 6 节](#6-bruno-快速调通)） |
+| 通道权限 | `channel:play:start` | `POST /open-api/v1/channel/play/start` | 待补充（参数与响应示例见 [第 6 节](#6-bruno-快速调通)） |
+| 通道权限 | `channel:play:stop` | `POST /open-api/v1/channel/play/stop` | 待补充（示例见 [第 6 节](#6-bruno-快速调通)） |
 
 ## 6. Bruno 快速调通
 

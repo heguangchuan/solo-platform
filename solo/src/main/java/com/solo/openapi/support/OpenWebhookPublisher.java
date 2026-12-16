@@ -85,7 +85,7 @@ public class OpenWebhookPublisher {
         }
     }
 
-    /** 逗号分隔的订阅列表是否包含该事件类型（旧版 device.online/offline 订阅已不再支持） */
+    /** 逗号分隔的订阅列表是否包含该事件类型 */
     private boolean subscribed(String subscriptions, String eventType) {
         if (!StringUtils.hasText(subscriptions)) {
             return false;
