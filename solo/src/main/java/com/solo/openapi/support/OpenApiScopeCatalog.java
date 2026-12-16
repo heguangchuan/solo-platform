@@ -4,7 +4,6 @@ import com.solo.openapi.auth.RequireScope;
 import com.solo.openapi.constant.OpenApiConstants;
 import com.solo.openapi.response.OpenApiScopeResponse;
 import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
@@ -73,10 +72,10 @@ public class OpenApiScopeCatalog implements SmartInitializingSingleton {
 
             String method = resolveMethod(mappingInfo);
             String summary = resolveSummary(handlerMethod);
-            String tag = resolveTag(handlerMethod);
+            String group = displayName(annotation.group(), "未分组");
             for (String scope : annotation.value()) {
                 ScopeBuilder builder = builders.computeIfAbsent(scope, code ->
-                        new ScopeBuilder(code, displayName(annotation.name(), code), tag));
+                        new ScopeBuilder(code, displayName(annotation.name(), code), group));
                 for (String path : paths) {
                     builder.endpoints.add(new OpenApiScopeResponse.Endpoint(method, path, summary));
                 }
@@ -117,13 +116,8 @@ public class OpenApiScopeCatalog implements SmartInitializingSingleton {
         return operation == null ? "" : operation.summary();
     }
 
-    private static String resolveTag(HandlerMethod handlerMethod) {
-        Tag tag = AnnotatedElementUtils.findMergedAnnotation(handlerMethod.getBeanType(), Tag.class);
-        return tag == null ? handlerMethod.getBeanType().getSimpleName() : tag.name();
-    }
-
-    private static String displayName(String name, String code) {
-        return name == null || name.isBlank() ? code : name;
+    private static String displayName(String value, String fallback) {
+        return value == null || value.isBlank() ? fallback : value;
     }
 
     private static String describe(HandlerMethod handlerMethod, List<String> paths) {
@@ -135,13 +129,13 @@ public class OpenApiScopeCatalog implements SmartInitializingSingleton {
 
         private final String code;
         private final String name;
-        private final String tag;
+        private final String group;
         private final List<OpenApiScopeResponse.Endpoint> endpoints = new ArrayList<>();
 
-        private ScopeBuilder(String code, String name, String tag) {
+        private ScopeBuilder(String code, String name, String group) {
             this.code = code;
             this.name = name;
-            this.tag = tag;
+            this.group = group;
         }
 
         private OpenApiScopeResponse build() {
@@ -150,7 +144,7 @@ public class OpenApiScopeCatalog implements SmartInitializingSingleton {
                     .sorted(Comparator.comparing(OpenApiScopeResponse.Endpoint::path)
                             .thenComparing(OpenApiScopeResponse.Endpoint::method))
                     .toList();
-            return new OpenApiScopeResponse(code, name, tag, sorted);
+            return new OpenApiScopeResponse(code, name, group, sorted);
         }
     }
 }

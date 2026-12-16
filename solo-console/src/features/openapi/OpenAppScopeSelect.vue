@@ -44,9 +44,9 @@
         </div>
 
         <template v-else>
-          <div v-for="group in groups" :key="group.tag">
+          <div v-for="group in groups" :key="group.name">
             <div class="px-2 pb-1 pt-2 text-[11px] font-medium text-muted-foreground">
-              {{ group.tag }}
+              {{ group.name }}
             </div>
             <button
               v-for="scope in group.items"
@@ -144,11 +144,11 @@ const scopeByCode = computed(() => new Map(scopes.value.map((scope) => [scope.co
 const groups = computed(() => {
   const map = new Map<string, OpenApiScope[]>()
   for (const scope of scopes.value) {
-    const list = map.get(scope.tag) ?? []
+    const list = map.get(scope.group) ?? []
     list.push(scope)
-    map.set(scope.tag, list)
+    map.set(scope.group, list)
   }
-  return [...map.entries()].map(([tag, items]) => ({ tag, items }))
+  return [...map.entries()].map(([name, items]) => ({ name, items }))
 })
 
 const unknownCodes = computed(() =>

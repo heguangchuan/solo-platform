@@ -9,7 +9,7 @@ export interface OpenApp {
   /** Webhook 回调签名密钥明文，管理端常驻展示 */
   callbackSecret?: string
   appName: string
-  /** 授权范围，逗号分隔，如 gb:device:read,gb:play:write */
+  /** 授权范围，逗号分隔，如 device:detail,channel:detail */
   scopes?: string
   /** IP 白名单，逗号分隔，支持 CIDR；空代表不限 */
   ipWhitelist?: string
@@ -63,9 +63,10 @@ export interface OpenAppCreatedSecret {
 /** 开放接口授权范围，由后端启动时扫描 @RequireScope 生成 */
 export interface OpenApiScope {
   code: string
+  /** 权限项名称，如详情/检测/点播 */
   name: string
-  /** 所属接口分组 */
-  tag: string
+  /** 权限分组，如设备权限/通道权限 */
+  group: string
   endpoints: OpenApiScopeEndpoint[]
 }
 

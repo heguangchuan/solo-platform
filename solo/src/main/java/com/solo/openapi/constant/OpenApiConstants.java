@@ -41,35 +41,6 @@ public interface OpenApiConstants {
     /** 日调用量计数：openapi:rl:day:{appKey}:{yyyyMMdd} */
     String RATE_DAY_PREFIX = "openapi:rl:day:";
 
-    // ===== Scope 授权范围 =====
-    String SCOPE_DEVICE_READ = "gb:device:read";
-    String SCOPE_DEVICE_WRITE = "gb:device:write";
-    String SCOPE_PLAY_WRITE = "gb:play:write";
-    String SCOPE_PLAYBACK_CTRL = "gb:playback:ctrl";
-    String SCOPE_RECORD_READ = "gb:record:read";
-    String SCOPE_RECORD_CTRL = "gb:record:ctrl";
-    String SCOPE_DOWNLOAD_CTRL = "gb:download:ctrl";
-    String SCOPE_PTZ_CTRL = "gb:ptz:ctrl";
-    String SCOPE_CASCADE_READ = "gb:cascade:read";
-    String SCOPE_CASCADE_WRITE = "gb:cascade:write";
-    String SCOPE_CASCADE_SHARE = "gb:cascade:share";
-    String SCOPE_CONTROL_CTRL = "gb:control:ctrl";
-    String SCOPE_ALARM_READ = "gb:alarm:read";
-    String SCOPE_POSITION_READ = "gb:position:read";
-    String SCOPE_EVENT_SUBSCRIBE = "gb:event:subscribe";
-
-    // 管理端展示名；同一 scope 的所有接口必须复用同一名称，目录只保留扫描到的首个名称
-    String SCOPE_NAME_DEVICE_READ = "设备目录查询";
-    String SCOPE_NAME_DEVICE_WRITE = "设备状态检测";
-    String SCOPE_NAME_PLAY_WRITE = "实时点播控制";
-    String SCOPE_NAME_PLAYBACK_CTRL = "历史回放控制";
-    String SCOPE_NAME_RECORD_READ = "录像查询";
-    String SCOPE_NAME_RECORD_CTRL = "录制控制";
-    String SCOPE_NAME_PTZ_CTRL = "云台控制";
-    String SCOPE_NAME_CASCADE_READ = "级联平台查询";
-    String SCOPE_NAME_CASCADE_WRITE = "级联平台配置";
-    String SCOPE_NAME_CASCADE_SHARE = "目录推送管理";
-
     // ===== Webhook 事件类型 =====
     // 状态取值有穷，用 status 字段区分就行，不用每加一种状态就新加事件类型
     String EVENT_DEVICE_STATUS = "device:status";

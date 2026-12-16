@@ -10,8 +10,8 @@ import java.util.List;
 @Schema(description = "开放API scope目录项")
 public record OpenApiScopeResponse(
         @Schema(description = "scope 编码") String code,
-        @Schema(description = "展示名称") String name,
-        @Schema(description = "所属接口分组") String tag,
+        @Schema(description = "权限项名称，如详情/检测/点播") String name,
+        @Schema(description = "权限分组，如设备权限/通道权限/级联权限") String group,
         @Schema(description = "该 scope 下的接口列表") List<Endpoint> endpoints) {
 
     @Schema(description = "scope 下的开放接口")

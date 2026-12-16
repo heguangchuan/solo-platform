@@ -10,9 +10,12 @@ import java.lang.annotation.*;
 @Documented
 public @interface RequireScope {
 
-    /** 需要的 scope 编码（满足其一即可） */
+    /** 需要的 scope 编码（满足其一即可），直接写字面量，如 device:detail */
     String[] value();
 
-    /** 管理端展示名称，留空时回退为 scope 编码 */
+    /** 权限项展示名称，如「详情」，留空时回退为 scope 编码 */
     String name() default "";
+
+    /** 权限分组名称，如「设备权限」，管理端按此分组展示 */
+    String group() default "";
 }

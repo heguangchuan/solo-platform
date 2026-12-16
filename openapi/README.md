@@ -9,30 +9,36 @@
 
 | 项目 | 说明 |
 |---|---|
-| 当前开放能力 | 设备/通道详情、设备状态检测、实时点播、历史回放、录像查询、云端录制控制、云台控制 |
+| 当前开放能力 | 设备权限（详情、检测）；通道权限（详情、点播） |
 | 鉴权方式 | HMAC-SHA256 请求签名，无登录态 |
-| 请求方法 | 查询类使用 `GET`，控制类使用 `POST` + `application/json; charset=utf-8`；后续可能继续扩展 |
+| 请求方法 | 查询类使用 `GET`（无 body，query 参数参与签名）；控制类使用 `POST` + `application/json; charset=utf-8`；以接口清单为准 |
 | 响应格式 | 统一信封 `code` / `message` / `data` / `requestId` |
 | 配套工具 | [`pre-script.js`](pre-script.js)（Bruno 自动签名） |
 
 ## 接口清单（按 scope）
 
-| scope | 授权含义 | 可调用接口 |
-|---|---|---|
-| `gb:device:read` | 设备目录查询 | `GET /open-api/v1/device/{deviceId}`、`GET /open-api/v1/channel/{channelId}` |
-| `gb:device:write` | 设备状态检测 | `POST /open-api/v1/device/detect` |
-| `gb:play:write` | 实时点播控制 | `POST /open-api/v1/play/start`、`POST /open-api/v1/play/stop` |
-| `gb:playback:ctrl` | 历史回放控制 | `POST /open-api/v1/playback/start`、`POST /open-api/v1/playback/stop`、`POST /open-api/v1/playback/control` |
-| `gb:record:read` | 录像查询 | `POST /open-api/v1/playback/records`、`POST /open-api/v1/record/status` |
-| `gb:record:ctrl` | 录制控制 | `POST /open-api/v1/record/start`、`POST /open-api/v1/record/stop` |
-| `gb:ptz:ctrl` | 云台控制 | `POST /open-api/v1/ptz/control` |
+授权按业务对象分为两组：**设备权限**（针对设备）和 **通道权限**（针对通道）。scope 编码统一为 `资源:操作` 形式。
 
-> 创建应用时授予对应 scope 后即可调用该组接口；未授予时返回 `40303`（`SCOPE_DENIED`）。每个接口的请求/响应明细见第 5 节，按同一 scope 归组。
+**设备权限**
+
+| scope | 权限项 | 可调用接口 |
+|---|---|---|
+| `device:detail` | 详情 | `GET /open-api/v1/device/{deviceId}` |
+| `device:detect` | 检测 | `POST /open-api/v1/device/detect` |
+
+**通道权限**
+
+| scope | 权限项 | 可调用接口 |
+|---|---|---|
+| `channel:detail` | 详情 | `GET /open-api/v1/channel/{channelId}` |
+| `channel:play` | 点播 | `POST /open-api/v1/channel/play/start`、`POST /open-api/v1/channel/play/stop` |
+
+> 创建应用时授予对应 scope 后即可调用该接口；未授予时返回 `40303`（`SCOPE_DENIED`）。每个接口的请求/响应明细见第 5 节，按同一 scope 归组。
 
 ## 对接流程
 
 ```text
-① 申请凭证  →  ② 组装并签名请求  →  ③ 调用开始点播  →  ④ 按播放地址拉流  →  ⑤ 结束时停止点播
+① 申请凭证  →  ② 组装并签名请求  →  ③ 调用设备/通道接口（详情、点播等）  →  ④ 按业务处理响应
 ```
 
 **快速导航**：[申请凭证](#1-申请凭证) · [请求约定](#2-请求约定) · [签名算法](#3-签名算法) · [响应与错误码](#4-响应与错误码) · [接口说明](#5-接口说明) · [Bruno 调通](#6-bruno-快速调通) · [curl 验证](#7-curl-手动验证) · [注意事项](#8-对接注意事项)
@@ -48,7 +54,9 @@
 
 创建应用时请平台方一并确认：
 
-- 按需授予 scope（决定该应用能调用哪些接口）：`gb:device:read`（设备目录查询）、`gb:device:write`（设备状态检测）、`gb:play:write`（实时点播控制）、`gb:playback:ctrl`（历史回放控制）、`gb:record:read`（录像查询，含设备录像与录制状态）、`gb:record:ctrl`（录制控制，含开始与停止）、`gb:ptz:ctrl`（云台控制）
+- 按需授予 scope（决定该应用能调用哪些接口），在管理后台按「设备权限 / 通道权限」勾选：
+  - 设备权限：`device:detail`（详情）、`device:detect`（检测）
+  - 通道权限：`channel:detail`（详情）、`channel:play`（点播，含开始与停止）
 - 按需配置 IP 白名单：只接受字面量 IP / CIDR（如 `203.0.113.10`、`10.0.0.0/8`、`2001:db8::/32`），保存时校验；留空表示不限制来源，应用列表会标为「不限」
 - 按需设置 QPS 与日调用量配额
 
@@ -85,7 +93,7 @@ k1=v1&k2=v2
 
 对**实际发送的原始 body 字节**（UTF-8）计算 SHA-256，输出小写 HEX；body 为空时对空串计算。
 
-> **关键**：参与哈希的 body 必须与实际发送的字节**逐字节一致**（含空格、换行）。请先定稿 body，再计算哈希，之后不要再改写或重排版。
+> **关键**：参与哈希的 body 必须与实际发送的字节**逐字节一致**（含空格、换行）。请先定稿 body，再计算哈希，之后不要再改写或重排版。GET 类请求无 body，摘要按空串计算。
 
 **第 3 步 · 拼接待签名串**
 
@@ -94,24 +102,24 @@ k1=v1&k2=v2
 | 行 | 内容 | 说明 |
 |---|---|---|
 | 1 | `METHOD` | HTTP 方法，大写，如 `POST` |
-| 2 | `PATH` | 路径，不含域名与 query，如 `/open-api/v1/play/start` |
+| 2 | `PATH` | 路径，不含域名与 query，如 `/open-api/v1/channel/play/start` |
 | 3 | `CANONICAL_QUERY` | 第 1 步结果；无 query 时为空行 |
 | 4 | `BODY_SHA256` | 第 2 步结果；空 body 时为空串 |
 | 5 | `TIMESTAMP` | 与 `X-Timestamp` 完全一致 |
 | 6 | `NONCE` | 与 `X-Nonce` 完全一致 |
 
-待签名串示例（`<...>` 为占位符）：
+待签名串示例（开始点播，无 query、有 body）：
 
 ```text
 POST
-/open-api/v1/play/start
+/open-api/v1/channel/play/start
 
 <BODY_SHA256>
 <TIMESTAMP>
 <NONCE>
 ```
 
-> 第 3 行在无 query 时是**空行**，不能省略。
+> 第 3 行在无 query 时是**空行**，不能省略；GET 类请求第 4 行（body 摘要）也是空行。
 
 **第 4 步 · 计算签名**
 
@@ -164,16 +172,11 @@ X-Signature = lower_hex( HMAC_SHA256(待签名串, appSecret) )
 | 42901 | 触发 QPS 限流 | 瞬时请求过快 |
 | 42902 | 当日调用量超限 | 超过应用日配额 |
 
-**业务与平台异常（HTTP 200 / 500）**
+**平台异常（HTTP 500）**
 
 | code | 含义 | 说明 |
 |---|---|---|
-| 60001 | 点播失败 | 设备未响应或拒绝 INVITE |
-| 60002 | 流不存在或已结束 | 停止点播前流已结束；对非回放会话做回放控制 |
-| 60003 | 回放失败 | 等待回放流就绪超时 |
 | 50001 | 平台内部错误 | 请携带 `requestId` 报障 |
-
-> 国标业务类失败（`60001` / `60002` / `60003`）HTTP 状态仍为 **200**，请以 `code` 判断业务结果。
 
 ## 5. 接口说明
 
@@ -183,21 +186,13 @@ X-Signature = lower_hex( HMAC_SHA256(待签名串, appSecret) )
 
 **明细补充进度**
 
-| scope | 接口 | 明细 |
-|---|---|---|
-| `gb:device:read` | `GET /open-api/v1/device/{deviceId}` | 待补充 |
-| `gb:device:read` | `GET /open-api/v1/channel/{channelId}` | 待补充 |
-| `gb:device:write` | `POST /open-api/v1/device/detect` | 待补充 |
-| `gb:play:write` | `POST /open-api/v1/play/start` | 待补充（参数与响应示例见 [第 6 节](#6-bruno-快速调通)） |
-| `gb:play:write` | `POST /open-api/v1/play/stop` | 待补充（示例见 [第 6 节](#6-bruno-快速调通)） |
-| `gb:playback:ctrl` | `POST /open-api/v1/playback/start` | 待补充 |
-| `gb:playback:ctrl` | `POST /open-api/v1/playback/stop` | 待补充 |
-| `gb:playback:ctrl` | `POST /open-api/v1/playback/control` | 待补充 |
-| `gb:record:read` | `POST /open-api/v1/playback/records` | 待补充 |
-| `gb:record:read` | `POST /open-api/v1/record/status` | 待补充 |
-| `gb:record:ctrl` | `POST /open-api/v1/record/start` | 待补充 |
-| `gb:record:ctrl` | `POST /open-api/v1/record/stop` | 待补充 |
-| `gb:ptz:ctrl` | `POST /open-api/v1/ptz/control` | 待补充 |
+| 权限分组 | scope | 接口 | 明细 |
+|---|---|---|---|
+| 设备权限 | `device:detail` | `GET /open-api/v1/device/{deviceId}` | 待补充 |
+| 设备权限 | `device:detect` | `POST /open-api/v1/device/detect` | 待补充 |
+| 通道权限 | `channel:detail` | `GET /open-api/v1/channel/{channelId}` | 待补充 |
+| 通道权限 | `channel:play` | `POST /open-api/v1/channel/play/start` | 待补充（参数与响应示例见 [第 6 节](#6-bruno-快速调通)） |
+| 通道权限 | `channel:play` | `POST /open-api/v1/channel/play/stop` | 待补充（示例见 [第 6 节](#6-bruno-快速调通)） |
 
 ## 6. Bruno 快速调通
 
@@ -222,7 +217,7 @@ X-Signature = lower_hex( HMAC_SHA256(待签名串, appSecret) )
 **③ 新建「开始点播」请求**
 
 - 方法：`POST`
-- URL：`{{base_url}}/open-api/v1/play/start`
+- URL：`{{base_url}}/open-api/v1/channel/play/start`
 - Body → JSON：
 
 ```json
@@ -239,7 +234,7 @@ X-Signature = lower_hex( HMAC_SHA256(待签名串, appSecret) )
 | `deviceId` | 是 | 设备国标 20 位 ID（向平台方索取） |
 | `channelId` | 是 | 通道国标 20 位 ID |
 | `transport` | 否 | `TCP-passive`（默认）/ `UDP` |
-| `streamNumber` | 否 | 显式传 `null` = **主码流**；不传或传 `"streamnumber:1"` = 子码流（流 ID 带 `_streamnumber_1` 后缀） |
+| `streamNumber` | 否 | 显式传 `null` = **主码流**；不传或传 `"streamnumber:1"` = 子码流 |
 
 **④ 点击 Send**
 
@@ -257,9 +252,9 @@ X-Signature = lower_hex( HMAC_SHA256(待签名串, appSecret) )
     "rtpPort": 30660,
     "transport": "TCP-passive",
     "streamNumber": null,
-    "flvUrl": "http://192.168.1.200:8088/rtp/34020000001320000001_34020000001320000001.live.flv?wt=eyJhbGciOiJIUzM4NCJ9...",
-    "wsFlvUrl": "ws://192.168.1.200:8088/rtp/34020000001320000001_34020000001320000001.live.flv?wt=eyJhbGciOiJIUzM4NCJ9...",
-    "hlsUrl": "http://192.168.1.200:8088/rtp/34020000001320000001_34020000001320000001/hls.m3u8?wt=eyJhbGciOiJIUzM4NCJ9...",
+    "flvUrl": "http://192.168.1.200:8088/rtp/...live.flv?wt=eyJhbGciOiJIUzM4NCJ9...",
+    "wsFlvUrl": "ws://192.168.1.200:8088/rtp/...live.flv?wt=...",
+    "hlsUrl": "http://192.168.1.200:8088/rtp/.../hls.m3u8?wt=...",
     "rtcUrl": ""
   },
   "requestId": "a1b2c3d4..."
@@ -270,15 +265,15 @@ X-Signature = lower_hex( HMAC_SHA256(待签名串, appSecret) )
 |---|---|
 | `streamId` | 流 ID，停止点播时回传 |
 | `flvUrl` / `wsFlvUrl` | 带独立 `wt` 的 HTTP-FLV / WebSocket-FLV 播放地址 |
-| `hlsUrl` | 带 `wt` 的 HLS（m3u8）播放地址；直播分片也受同一令牌约束 |
-| `rtcUrl` | WebRTC 播放地址（节点未配置 rtcPort 时为空串；非空时携带独立 `wt`） |
+| `hlsUrl` | 带 `wt` 的 HLS（m3u8）播放地址 |
+| `rtcUrl` | WebRTC 播放地址（节点未配置 rtcPort 时为空串） |
 | `ssrc` / `rtpPort` | RTP 收流参数，接入自有媒体处理时使用 |
 
 **⑤ 停止点播**
 
 不看时务必调用，释放设备会话与收流端口。接口幂等，重复调用仍返回成功。
 
-- `POST {{base_url}}/open-api/v1/play/stop`
+- `POST {{base_url}}/open-api/v1/channel/play/stop`
 - Body：
 
 ```json
@@ -289,7 +284,7 @@ X-Signature = lower_hex( HMAC_SHA256(待签名串, appSecret) )
 
 ## 7. curl 手动验证
 
-不使用 Bruno 时，可用以下脚本（依赖 `curl` + `openssl`）手工验证签名算法：
+不使用 Bruno 时，可用以下脚本（依赖 `curl` + `openssl`）手工验证签名算法，以开始点播为例：
 
 ```bash
 APP_KEY=ak_xxx
@@ -299,10 +294,10 @@ NONCE=$(openssl rand -hex 16)
 BODY='{"deviceId":"34020000001320000001","channelId":"34020000001320000001","transport":"TCP-passive","streamNumber":null}'
 
 BODY_HASH=$(printf '%s' "$BODY" | openssl dgst -sha256 -hex | sed 's/^.*= //')
-SIGN_STR=$(printf 'POST\n/open-api/v1/play/start\n\n%s\n%s\n%s' "$BODY_HASH" "$TS" "$NONCE")
+SIGN_STR=$(printf 'POST\n/open-api/v1/channel/play/start\n\n%s\n%s\n%s' "$BODY_HASH" "$TS" "$NONCE")
 SIGNATURE=$(printf '%s' "$SIGN_STR" | openssl dgst -sha256 -hmac "$APP_SECRET" -hex | sed 's/^.*= //')
 
-curl -X POST "http://localhost:8080/open-api/v1/play/start" \
+curl -X POST "http://localhost:8080/open-api/v1/channel/play/start" \
   -H "Content-Type: application/json" \
   -H "X-App-Key: $APP_KEY" -H "X-Timestamp: $TS" -H "X-Nonce: $NONCE" \
   -H "X-Sign-Alg: HMAC-SHA256" -H "X-Signature: $SIGNATURE" \

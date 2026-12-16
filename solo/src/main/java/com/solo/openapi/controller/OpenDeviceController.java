@@ -4,7 +4,6 @@ import com.solo.gb28181.entity.GbDevice;
 import com.solo.gb28181.response.GbDeviceDetectResponse;
 import com.solo.gb28181.service.GbDeviceService;
 import com.solo.openapi.auth.RequireScope;
-import com.solo.openapi.constant.OpenApiConstants;
 import com.solo.openapi.request.OpenDeviceDetectRequest;
 import com.solo.openapi.service.OpenCatalogService;
 import com.solo.openapi.support.OpenApiContextHolder;
@@ -36,7 +35,7 @@ public class OpenDeviceController {
     private final GbDeviceService deviceService;
 
     @Operation(summary = "设备详情")
-    @RequireScope(value = OpenApiConstants.SCOPE_DEVICE_READ, name = OpenApiConstants.SCOPE_NAME_DEVICE_READ)
+    @RequireScope(value = "device:detail", name = "详情", group = "设备权限")
     @GetMapping("/{deviceId}")
     public OpenApiResult<GbDevice> device(@PathVariable String deviceId, HttpServletRequest request) {
         return OpenApiResult.success(catalogService.deviceDetail(deviceId),
@@ -44,7 +43,7 @@ public class OpenDeviceController {
     }
 
     @Operation(summary = "设备状态检测")
-    @RequireScope(value = OpenApiConstants.SCOPE_DEVICE_WRITE, name = OpenApiConstants.SCOPE_NAME_DEVICE_WRITE)
+    @RequireScope(value = "device:detect", name = "检测", group = "设备权限")
     @PostMapping("/detect")
     public OpenApiResult<GbDeviceDetectResponse> detect(@Valid @RequestBody OpenDeviceDetectRequest req,
                                                         HttpServletRequest request) {
