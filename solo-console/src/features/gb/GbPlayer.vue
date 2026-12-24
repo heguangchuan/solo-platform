@@ -279,7 +279,7 @@
           data-menu-trigger
           @click="toggleDragZoomMode('out')"
         >
-          <BoxSelectMinus />
+          <BoxSelectMinus class="h-4 w-4" />
         </button>
         <!-- 云台控制 -->
         <button
