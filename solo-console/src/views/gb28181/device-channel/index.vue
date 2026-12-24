@@ -6,6 +6,8 @@ import {
   getGbChannelStatusCountApi,
   getGbDeviceChannelPageApi,
   saveGbDeviceChannelApi,
+  startCloudRecordApi,
+  stopCloudRecordApi,
   updateGbDeviceChannelApi,
 } from '@/api/gb28181'
 import { useToastStore } from '@/stores/toast'
@@ -23,7 +25,6 @@ import ListToolbar from '@/components/aura/ListToolbar.vue'
 import RowActions from '@/components/aura/RowActions.vue'
 import { usePaginatedList } from '@/composables/usePaginatedList'
 import GbMonitorDialog from '@/features/gb/GbMonitorDialog.vue'
-import GbChannelRecordPanel from '@/features/gb/GbChannelRecordPanel.vue'
 import GbPlaybackDialog from '@/features/gb/GbPlaybackDialog.vue'
 
 const columns = [
@@ -129,6 +130,8 @@ const playbackOpen = ref(false)
 const playbackChannel = ref<GbDeviceChannel | null>(null)
 const recordOpen = ref(false)
 const recordChannel = ref<GbDeviceChannel | null>(null)
+const recordLoading = ref(false)
+const recordConfirm = ref(false)
 
 const detailRows = computed<DetailRow[]>(() => {
   const c = detailChannel.value
@@ -186,6 +189,60 @@ function onRecordChanged(
       channel.recordStreamId = streamId
       channel.recordStatus = status
     }
+  }
+}
+
+const canStartRecording = computed(() => {
+  const c = recordChannel.value
+  return !!c && !!c.deviceId && c.parental !== 1 && c.status === 'ON'
+})
+
+const recordStatusText = computed(() => {
+  const c = recordChannel.value
+  if (!c) return '未录制'
+  return c.recordStatus === 'INVITING'
+    ? '连接中'
+    : c.recordStreamId
+      ? '录制中'
+      : '未录制'
+})
+
+async function confirmStopRecord() {
+  const streamId = recordChannel.value?.recordStreamId
+  if (!streamId || recordLoading.value) return
+  recordLoading.value = true
+  try {
+    await stopCloudRecordApi(streamId)
+    onRecordChanged(recordChannel.value!.id, undefined, undefined)
+    toast.success('已停止云端录制')
+    recordConfirm.value = false
+  } catch {
+    // 请求层已统一提示
+  } finally {
+    recordLoading.value = false
+  }
+}
+
+async function onToggleRecord() {
+  const c = recordChannel.value
+  if (!c || recordLoading.value) return
+  if (c.recordStreamId) {
+    recordConfirm.value = true
+    return
+  }
+  if (!canStartRecording.value) return
+  recordLoading.value = true
+  try {
+    const { data } = await startCloudRecordApi({
+      deviceId: c.deviceId || '',
+      channelId: c.channelId,
+    })
+    onRecordChanged(c.id, data, 'INVITING')
+    toast.success('已发起云端录制')
+  } catch {
+    // 请求层已统一提示
+  } finally {
+    recordLoading.value = false
   }
 }
 
@@ -642,18 +699,46 @@ onMounted(() => {
       width="480px"
       @update:model-value="(v: boolean) => { if (!v) recordChannel = null }"
     >
-      <GbChannelRecordPanel
-        v-if="recordChannel"
-        :channel="recordChannel"
-        @record-changed="onRecordChanged"
-      />
+      <div class="record-panel">
+        <div class="record-panel__meta">
+          <strong>云端录制</strong>
+          <span>{{ recordStatusText }}</span>
+        </div>
+        <p class="record-panel__desc">
+          录制通道实时视频并保存为云端录像文件，可在「云端录像」页面回放与下载。
+        </p>
+      </div>
       <template #footer>
+        <el-button
+          plain
+          :type="recordChannel?.recordStreamId ? 'danger' : 'primary'"
+          :loading="recordLoading"
+          :disabled="!recordChannel?.recordStreamId && !canStartRecording"
+          @click="onToggleRecord"
+        >
+          <template #icon>
+            <BaseIcon :name="recordChannel?.recordStreamId ? 'pause' : 'circle'" :size="15" />
+          </template>
+          {{ recordChannel?.recordStreamId ? '停止录制' : '录制' }}
+        </el-button>
         <el-button plain @click="recordOpen = false">
           <template #icon><BaseIcon name="close" :size="15" /></template>
           关闭
         </el-button>
       </template>
     </BaseModal>
+
+    <!-- 停止录制确认 -->
+    <ConfirmDialog
+      v-model="recordConfirm"
+      title="停止云端录制"
+      message="确定停止该通道的云端录制吗？已生成的录像文件会保留。"
+      confirm-text="确认停止"
+      tone="danger"
+      icon="pause"
+      :loading="recordLoading"
+      @confirm="confirmStopRecord"
+    />
 
     <!-- 新增 / 编辑弹窗 -->
     <BaseModal
@@ -770,5 +855,31 @@ onMounted(() => {
   color: var(--text-2);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
+}
+
+.record-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.record-panel__meta {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--text-1);
+}
+
+.record-panel__meta span {
+  font-size: 12px;
+  color: var(--text-3);
+}
+
+.record-panel__desc {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--text-2);
 }
 </style>
