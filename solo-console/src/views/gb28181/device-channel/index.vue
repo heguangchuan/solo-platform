@@ -5,6 +5,8 @@ import {
   deleteGbDeviceChannelApi,
   getGbChannelStatusCountApi,
   getGbDeviceChannelPageApi,
+  saveGbDeviceChannelApi,
+  updateGbDeviceChannelApi,
 } from '@/api/gb28181'
 import { useToastStore } from '@/stores/toast'
 import type { GbDeviceChannel } from '@/types/api'
@@ -12,12 +14,15 @@ import BaseIcon from '@/components/aura/BaseIcon.vue'
 import BaseTable from '@/components/aura/BaseTable.vue'
 import BaseModal from '@/components/aura/BaseModal.vue'
 import ConfirmDialog from '@/components/aura/ConfirmDialog.vue'
+import DetailList, { type DetailRow } from '@/components/aura/DetailList.vue'
 import EmptyState from '@/components/aura/EmptyState.vue'
+import FormActions from '@/components/aura/FormActions.vue'
+import FormLabelTip from '@/components/aura/FormLabelTip.vue'
 import IdentityCell from '@/components/aura/IdentityCell.vue'
 import ListToolbar from '@/components/aura/ListToolbar.vue'
 import RowActions from '@/components/aura/RowActions.vue'
 import { usePaginatedList } from '@/composables/usePaginatedList'
-import GbChannelInspector from '@/features/gb/GbChannelInspector.vue'
+import GbChannelPlayPanel from '@/features/gb/GbChannelPlayPanel.vue'
 
 const columns = [
   { key: 'name', label: '通道信息' },
@@ -101,55 +106,50 @@ const SOURCE_TEXT: Record<number, string> = {
   4: '级联平台(历史)',
 }
 const sourceText = (s?: number) => (s == null ? '—' : SOURCE_TEXT[s] ?? '—')
-const PTZ_TEXT: Record<number, string> = { 0: '未知', 1: '球机', 2: '半球', 3: '固定枪机', 4: '遥控枪机' }
+const PTZ_OPTIONS = [
+  { value: 0, label: '未知' },
+  { value: 1, label: '球机' },
+  { value: 2, label: '半球' },
+  { value: 3, label: '固定枪机' },
+  { value: 4, label: '遥控枪机' },
+]
 const ptzText = (c: GbDeviceChannel) =>
-  c.parental === 1 || c.ptzType == null ? '—' : PTZ_TEXT[c.ptzType] ?? '未知'
+  c.parental === 1 || c.ptzType == null ? '—' : PTZ_OPTIONS.find((o) => o.value === c.ptzType)?.label ?? '未知'
 
 /* ------------------------------------------------------------------ */
-/* 详情 / 编辑 / 新增（复用国标通道检视器）                             */
+/* 详情弹窗                                                            */
 /* ------------------------------------------------------------------ */
-const modalOpen = ref(false)
-const creating = ref(false)
-const selected = ref<GbDeviceChannel | null>(null)
+const detailOpen = ref(false)
+const detailChannel = ref<GbDeviceChannel | null>(null)
 
-const modalTitle = computed(() => {
-  if (creating.value) return '新增通道'
-  const c = selected.value
-  return c ? displayName(c) : '通道详情'
+const detailRows = computed<DetailRow[]>(() => {
+  const c = detailChannel.value
+  if (!c) return []
+  return [
+    { label: '通道名称', value: displayName(c) },
+    { label: '通道编码', value: c.channelId },
+    { label: '通道状态', value: statusText(c) },
+    { label: '资源类型', value: c.parental === 1 ? '分组' : '通道' },
+    { label: '所属设备', value: c.deviceId || '—' },
+    { label: '数据来源', value: sourceText(c.source) },
+    { label: '设备厂商', value: c.manufacturer || '—' },
+    { label: '设备型号', value: c.model || '—' },
+    { label: '设备归属', value: c.owner || '—' },
+    { label: '行政编码', value: c.civilCode || '—' },
+    { label: '云台类型', value: c.parental === 1 ? '—' : ptzText(c) },
+    { label: '上报名称', value: c.reportName || '—' },
+    { label: '通道经度', value: c.longitude ?? '—' },
+    { label: '通道纬度', value: c.latitude ?? '—' },
+    { label: '安装地址', value: c.address || '—', span: 2 },
+    { label: '父分组编码', value: c.parentId || '—' },
+    { label: '所属警区', value: c.block || '—' },
+    { label: '创建时间', value: c.createTime || '—' },
+  ]
 })
-const modalSubtitle = computed(() => {
-  if (creating.value) return '手动录入国标通道或分组，或查看已有通道的预览、录制与回放。'
-  const c = selected.value
-  if (!c) return ''
-  return c.parental === 1 ? '分组目录信息' : '通道资料、实时预览、云端录制与回放'
-})
-
-function openCreate() {
-  selected.value = null
-  creating.value = true
-  modalOpen.value = true
-}
 
 function openDetail(row: GbDeviceChannel) {
-  selected.value = row
-  creating.value = false
-  modalOpen.value = true
-}
-
-function onSaved() {
-  void onRefresh()
-}
-
-function onCreated() {
-  modalOpen.value = false
-  creating.value = false
-  void onRefresh()
-}
-
-function onDeleted(row: GbDeviceChannel) {
-  modalOpen.value = false
-  selected.value = null
-  if (rows.value.some((item) => item.id === row.id)) void onRefresh()
+  detailChannel.value = row
+  detailOpen.value = true
 }
 
 function onRecordChanged(
@@ -162,9 +162,137 @@ function onRecordChanged(
     channel.recordStreamId = streamId
     channel.recordStatus = status
   }
-  if (selected.value?.id === id) {
-    selected.value.recordStreamId = streamId
-    selected.value.recordStatus = status
+  if (detailChannel.value?.id === id) {
+    detailChannel.value.recordStreamId = streamId
+    detailChannel.value.recordStatus = status
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* 新增 / 编辑弹窗                                                     */
+/* ------------------------------------------------------------------ */
+const modalOpen = ref(false)
+const modalMode = ref<'create' | 'edit'>('create')
+const editingId = ref<string | null>(null)
+const saving = ref(false)
+
+const blankForm = () => ({
+  deviceId: '',
+  channelId: '',
+  name: '',
+  manufacturer: '',
+  model: '',
+  owner: '',
+  civilCode: '',
+  address: '',
+  ptzType: 0 as number | undefined,
+  longitude: undefined as number | undefined,
+  latitude: undefined as number | undefined,
+})
+
+const form = reactive(blankForm())
+const errors = reactive({ deviceId: '', channelId: '', name: '' })
+
+const modalTitle = computed(() => (modalMode.value === 'create' ? '新增通道' : '编辑通道'))
+const modalSubtitle = computed(() =>
+  modalMode.value === 'create'
+    ? '手动录入国标通道，设备编码与通道编码为 20 位数字。'
+    : '修改通道名称与设备资料。',
+)
+
+function clearErrors() {
+  errors.deviceId = ''
+  errors.channelId = ''
+  errors.name = ''
+}
+
+function openCreate() {
+  modalMode.value = 'create'
+  editingId.value = null
+  Object.assign(form, blankForm())
+  clearErrors()
+  modalOpen.value = true
+}
+
+function openEdit(row: GbDeviceChannel) {
+  modalMode.value = 'edit'
+  editingId.value = row.id
+  Object.assign(form, {
+    deviceId: row.deviceId ?? '',
+    channelId: row.channelId ?? '',
+    name: row.name ?? '',
+    manufacturer: row.manufacturer ?? '',
+    model: row.model ?? '',
+    owner: row.owner ?? '',
+    civilCode: row.civilCode ?? '',
+    address: row.address ?? '',
+    ptzType: row.ptzType ?? 0,
+    longitude: row.longitude,
+    latitude: row.latitude,
+  })
+  clearErrors()
+  modalOpen.value = true
+}
+
+const normNum = (v: number | undefined) =>
+  typeof v === 'number' && !Number.isNaN(v) ? v : undefined
+
+function validate() {
+  clearErrors()
+  let ok = true
+  const devId = form.deviceId.trim()
+  if (!devId) {
+    errors.deviceId = '请输入设备国标编码'
+    ok = false
+  } else if (!/^\d{20}$/.test(devId)) {
+    errors.deviceId = '设备国标编码为 20 位数字'
+    ok = false
+  }
+  const cid = form.channelId.trim()
+  if (!cid) {
+    errors.channelId = '请输入通道国标编码'
+    ok = false
+  } else if (!/^\d{20}$/.test(cid)) {
+    errors.channelId = '通道国标编码为 20 位数字'
+    ok = false
+  }
+  if (!form.name.trim()) {
+    errors.name = '请输入通道名称'
+    ok = false
+  }
+  return ok
+}
+
+async function submitForm() {
+  if (saving.value || !validate()) return
+  const payload = {
+    deviceId: form.deviceId.trim(),
+    channelId: form.channelId.trim(),
+    name: form.name.trim(),
+    manufacturer: form.manufacturer.trim(),
+    model: form.model.trim(),
+    owner: form.owner.trim(),
+    civilCode: form.civilCode.trim(),
+    address: form.address.trim(),
+    ptzType: form.ptzType ?? 0,
+    longitude: normNum(form.longitude),
+    latitude: normNum(form.latitude),
+  }
+  saving.value = true
+  try {
+    if (modalMode.value === 'create') {
+      await saveGbDeviceChannelApi(payload)
+      toast.success('新增成功')
+    } else if (editingId.value) {
+      await updateGbDeviceChannelApi({ id: editingId.value, ...payload })
+      toast.success('修改成功')
+    }
+    modalOpen.value = false
+    void onRefresh()
+  } catch {
+    // 请求层已统一提示
+  } finally {
+    saving.value = false
   }
 }
 
@@ -210,7 +338,7 @@ async function handleConfirm() {
     if (confirm.mode === 'delete') {
       await deleteGbDeviceChannelApi(confirm.channelId)
       toast.success('通道已删除', '列表已同步更新。')
-      if (selected.value?.id === confirm.channelId) modalOpen.value = false
+      if (detailChannel.value?.id === confirm.channelId) detailOpen.value = false
     } else if (confirm.mode === 'bulk-delete') {
       await batchDeleteGbDeviceChannelApi([...selectedIds.value])
       toast.success('批量删除完成', '所选通道已删除。')
@@ -229,11 +357,13 @@ async function handleConfirm() {
 /* ------------------------------------------------------------------ */
 const rowActions = () => [
   { key: 'detail', label: '详情', icon: 'eye', tone: 'primary' as const },
+  { key: 'edit', label: '编辑', icon: 'edit', tone: 'primary' as const },
   { key: 'delete', label: '删除', icon: 'trash', tone: 'danger' as const },
 ]
 
 function handleRowAction(row: GbDeviceChannel, key: string) {
   if (key === 'detail') openDetail(row)
+  else if (key === 'edit') openEdit(row)
   else if (key === 'delete') askDelete(row)
 }
 
@@ -324,11 +454,7 @@ onMounted(() => {
             clearable
             filterable
           >
-            <el-option label="未知" :value="0" />
-            <el-option label="球机" :value="1" />
-            <el-option label="半球" :value="2" />
-            <el-option label="固定枪机" :value="3" />
-            <el-option label="遥控枪机" :value="4" />
+            <el-option v-for="o in PTZ_OPTIONS" :key="o.value" :label="o.label" :value="o.value" />
           </el-select>
         </div>
 
@@ -433,26 +559,125 @@ onMounted(() => {
       </template>
     </BaseTable>
 
-    <!-- 详情 / 新增弹窗（内容复用国标通道检视器） -->
+    <!-- 详情弹窗 -->
+    <BaseModal
+      v-model="detailOpen"
+      :title="detailChannel ? displayName(detailChannel) : '通道详情'"
+      :subtitle="detailChannel?.parental === 1 ? '分组目录信息' : '通道资料、实时预览、云端录制与回放'"
+      width="720px"
+    >
+      <div v-if="detailChannel" class="channel-detail">
+        <GbChannelPlayPanel
+          :channel="detailChannel"
+          @record-changed="onRecordChanged"
+        />
+        <DetailList :rows="detailRows" :columns="2" />
+      </div>
+      <template #footer>
+        <el-button
+          v-if="detailChannel"
+          plain
+          type="danger"
+          :disabled="detailChannel.parental === 1"
+          @click="askDelete(detailChannel)"
+        >
+          <template #icon><BaseIcon name="trash" :size="15" /></template>
+          删除
+        </el-button>
+        <el-button plain type="primary" @click="detailOpen = false">
+          <template #icon><BaseIcon name="close" :size="15" /></template>
+          关闭
+        </el-button>
+      </template>
+    </BaseModal>
+
+    <!-- 新增 / 编辑弹窗 -->
     <BaseModal
       v-model="modalOpen"
       :title="modalTitle"
       :subtitle="modalSubtitle"
-      width="580px"
+      width="640px"
+      :close-on-esc="!saving"
+      :show-close="!saving"
     >
-      <div class="legacy-inspector">
-        <GbChannelInspector
-          v-if="modalOpen"
-          :channel="selected ?? undefined"
-          :creating="creating"
-          hide-header
-          @close="modalOpen = false"
-          @saved="onSaved"
-          @created="onCreated"
-          @deleted="onDeleted"
-          @record-changed="onRecordChanged"
-        />
-      </div>
+      <el-form class="form-grid" label-position="top" @submit.prevent="submitForm">
+        <el-form-item required :error="errors.deviceId">
+          <template #label><FormLabelTip label="所属设备" tip="设备国标编码，20 位数字" /></template>
+          <el-input
+            v-model="form.deviceId"
+            class="mono-input"
+            placeholder="设备国标编码（20 位数字）"
+            maxlength="20"
+            :disabled="modalMode === 'edit'"
+            clearable
+            @input="errors.deviceId = ''"
+          />
+        </el-form-item>
+
+        <el-form-item required :error="errors.channelId">
+          <template #label><FormLabelTip label="通道编码" tip="通道国标编码，20 位数字" /></template>
+          <el-input
+            v-model="form.channelId"
+            class="mono-input"
+            placeholder="通道国标编码（20 位数字）"
+            maxlength="20"
+            :disabled="modalMode === 'edit'"
+            clearable
+            @input="errors.channelId = ''"
+          />
+        </el-form-item>
+
+        <el-form-item label="通道名称" required :error="errors.name">
+          <el-input
+            v-model="form.name"
+            placeholder="自定义显示名称"
+            maxlength="50"
+            clearable
+            @input="errors.name = ''"
+          />
+        </el-form-item>
+
+        <el-form-item>
+          <template #label><FormLabelTip label="云台类型" tip="未知 / 球机 / 半球 / 固定枪机 / 遥控枪机" /></template>
+          <el-select v-model="form.ptzType" clearable filterable>
+            <el-option v-for="o in PTZ_OPTIONS" :key="o.value" :label="o.label" :value="o.value" />
+          </el-select>
+        </el-form-item>
+
+        <el-form-item label="设备厂商">
+          <el-input v-model="form.manufacturer" placeholder="厂商" clearable />
+        </el-form-item>
+
+        <el-form-item label="设备型号">
+          <el-input v-model="form.model" placeholder="型号" clearable />
+        </el-form-item>
+
+        <el-form-item label="设备归属">
+          <el-input v-model="form.owner" placeholder="归属" clearable />
+        </el-form-item>
+
+        <el-form-item label="行政编码">
+          <el-input v-model="form.civilCode" class="mono-input" placeholder="行政区域编码" clearable />
+        </el-form-item>
+
+        <el-form-item>
+          <template #label><FormLabelTip label="通道经度" tip="WGS84 经度" /></template>
+          <el-input-number v-model="form.longitude" :controls="false" :precision="6" />
+        </el-form-item>
+
+        <el-form-item>
+          <template #label><FormLabelTip label="通道纬度" tip="WGS84 纬度" /></template>
+          <el-input-number v-model="form.latitude" :controls="false" :precision="6" />
+        </el-form-item>
+
+        <el-form-item label="安装地址" class="span-2">
+          <el-input v-model="form.address" placeholder="安装地址" clearable />
+        </el-form-item>
+      </el-form>
+
+      <template #footer>
+        <FormActions :saving="saving" @cancel="modalOpen = false" @save="submitForm" />
+      </template>
     </BaseModal>
 
     <!-- 确认弹窗 -->
@@ -481,5 +706,11 @@ onMounted(() => {
   color: var(--text-2);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
+}
+
+.channel-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
 }
 </style>
