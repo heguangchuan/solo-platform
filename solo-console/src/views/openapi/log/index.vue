@@ -133,18 +133,6 @@ onMounted(() => {
         </div>
 
         <div class="filter-field">
-          <span class="filter-field__label">请求路径</span>
-          <el-input
-            v-model="draft.path"
-            class="filter-input mono-input"
-            placeholder="请输入请求路径"
-            aria-label="搜索请求路径"
-            autocomplete="off"
-            clearable
-          />
-        </div>
-
-        <div class="filter-field">
           <span class="filter-field__label">调用结果</span>
           <el-select
             v-model="draft.success"
@@ -252,7 +240,7 @@ onMounted(() => {
           :title="hasActiveFilters ? '没有找到匹配的日志' : '暂无调用日志'"
           :description="
             hasActiveFilters
-              ? '调整应用标识、请求路径、调用结果或调用时间后再试试。'
+              ? '调整应用标识、调用结果或调用时间后再试试。'
               : '开放应用发起接口调用后，日志会自动记录在这里。'
           "
           icon="file-text"
