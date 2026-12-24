@@ -477,7 +477,7 @@ onMounted(() => {
       </div>
 
       <template v-else>
-        <el-tabs v-model="activeTab" class="app-tabs">
+        <el-tabs v-model="activeTab" class="open-app-tabs">
           <el-tab-pane label="基本信息" name="basic">
             <el-form class="app-form" label-position="top" @submit.prevent="submitForm">
               <el-form-item label="应用名称" required :error="errors.appName">
@@ -666,11 +666,11 @@ onMounted(() => {
   color: var(--warning);
 }
 
-.app-tabs :deep(.el-tabs__header) {
+.open-app-tabs :deep(.el-tabs__header) {
   margin-bottom: 14px;
 }
 
-.app-tabs :deep(.el-tabs__content) {
+.open-app-tabs :deep(.el-tabs__content) {
   min-height: 320px;
 }
 
