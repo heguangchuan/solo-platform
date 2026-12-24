@@ -8,15 +8,15 @@ import BaseTable from '@/components/aura/BaseTable.vue'
 import BaseModal from '@/components/aura/BaseModal.vue'
 import DetailList, { type DetailRow } from '@/components/aura/DetailList.vue'
 import EmptyState from '@/components/aura/EmptyState.vue'
+import IdentityCell from '@/components/aura/IdentityCell.vue'
 import ListToolbar from '@/components/aura/ListToolbar.vue'
 import RowActions from '@/components/aura/RowActions.vue'
 import { usePaginatedList } from '@/composables/usePaginatedList'
 
 const columns = [
-  { key: 'appKey', label: '应用标识' },
+  { key: 'appKey', label: '调用信息' },
   { key: 'method', label: '请求方法' },
   { key: 'path', label: '请求路径' },
-  { key: 'clientIp', label: '来源地址' },
   { key: 'bizCode', label: '调用结果' },
   { key: 'costMs', label: '耗时' },
   { key: 'createTime', label: '调用时间' },
@@ -203,16 +203,18 @@ onMounted(() => {
       @load="loadMore"
     >
       <template #appKey="{ row }">
-        <span class="cell-mono">{{ row.appKey || '—' }}</span>
+        <IdentityCell
+          icon="key"
+          tone="violet"
+          :title="row.appKey || '—（未提供）'"
+          :subtitle="row.clientIp || ''"
+        />
       </template>
       <template #method="{ row }">
         <span class="tag-pill tag-pill--info">{{ row.method }}</span>
       </template>
       <template #path="{ row }">
         <span class="cell-mono" :title="row.path">{{ row.path }}</span>
-      </template>
-      <template #clientIp="{ row }">
-        <span class="cell-mono">{{ row.clientIp || '—' }}</span>
       </template>
       <template #bizCode="{ row }">
         <span
