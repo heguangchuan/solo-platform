@@ -14,8 +14,8 @@ import { usePaginatedList } from '@/composables/usePaginatedList'
 
 const columns = [
   { key: 'actorName', label: '观看信息' },
-  { key: 'deviceName', label: '所属设备' },
-  { key: 'channelName', label: '所属通道' },
+  { key: 'deviceName', label: '所属设备', minWidth: 230 },
+  { key: 'channelName', label: '所属通道', minWidth: 230 },
   { key: 'clientIp', label: '来源地址' },
   { key: 'startTime', label: '开始时间' },
   { key: 'durationSec', label: '观看时长' },

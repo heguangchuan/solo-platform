@@ -19,8 +19,8 @@ import RowActions from '@/components/aura/RowActions.vue'
 import { usePaginatedList } from '@/composables/usePaginatedList'
 
 const columns = [
-  { key: 'deviceId', label: '设备信息' },
-  { key: 'channelId', label: '通道信息' },
+  { key: 'deviceId', label: '设备信息', minWidth: 230 },
+  { key: 'channelId', label: '通道信息', minWidth: 230 },
   { key: 'startTime', label: '开始时间' },
   { key: 'endTime', label: '结束时间' },
   { key: 'duration', label: '录像时长' },
