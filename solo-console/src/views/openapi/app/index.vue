@@ -19,6 +19,7 @@ import ConfirmDialog from '@/components/aura/ConfirmDialog.vue'
 import DetailList, { type DetailRow } from '@/components/aura/DetailList.vue'
 import EmptyState from '@/components/aura/EmptyState.vue'
 import FormActions from '@/components/aura/FormActions.vue'
+import FormLabelTip from '@/components/aura/FormLabelTip.vue'
 import IdentityCell from '@/components/aura/IdentityCell.vue'
 import ListToolbar from '@/components/aura/ListToolbar.vue'
 import RowActions from '@/components/aura/RowActions.vue'
@@ -490,7 +491,15 @@ onMounted(() => {
                 />
               </el-form-item>
 
-              <el-form-item label="来源地址">
+              <el-form-item>
+                <template #label>
+                  <FormLabelTip
+                    label="来源地址"
+                    :tip="form.ipWhitelist?.trim()
+                      ? '多个用逗号分隔；整段网段可写 CIDR，如 203.0.113.0/24。只接受字面量 IP，不支持域名。'
+                      : '未限制来源 IP：密钥一旦泄露，任何地址都能调用。多个用逗号分隔，支持 CIDR，仅接受字面量 IP。'"
+                  />
+                </template>
                 <el-input
                   v-model="form.ipWhitelist"
                   type="textarea"
@@ -498,12 +507,6 @@ onMounted(() => {
                   placeholder="203.0.113.10"
                   class="mono-input"
                 />
-                <p v-if="form.ipWhitelist?.trim()" class="form-hint">
-                  多个用逗号分隔；整段网段可写 CIDR，如 203.0.113.0/24。只接受字面量 IP，不支持域名。
-                </p>
-                <p v-else class="form-hint form-hint--warn">
-                  未限制来源 IP：密钥一旦泄露，任何地址都能调用。
-                </p>
               </el-form-item>
 
               <el-form-item label="备注说明">
@@ -527,30 +530,32 @@ onMounted(() => {
                 />
               </el-form-item>
 
-              <el-form-item label="订阅事件">
+              <el-form-item>
+                <template #label>
+                  <FormLabelTip label="订阅事件" tip="勾选后事件将推送到上方回调地址。" />
+                </template>
                 <OpenAppEventSelect v-model="form.eventSubscriptions" />
-                <p class="form-hint">勾选后事件将推送到上方回调地址。</p>
               </el-form-item>
 
               <div class="form-row">
-                <el-form-item label="QPS 上限">
+                <el-form-item>
+                  <template #label><FormLabelTip label="QPS 上限" tip="0 表示不限" /></template>
                   <el-input-number v-model="form.qpsLimit" :min="0" :step="1" controls-position="right" />
-                  <span class="form-hint form-hint--inline">0 表示不限</span>
                 </el-form-item>
-                <el-form-item label="日调用量">
+                <el-form-item>
+                  <template #label><FormLabelTip label="日调用量" tip="0 表示不限" /></template>
                   <el-input-number v-model="form.dailyLimit" :min="0" :step="100" controls-position="right" />
-                  <span class="form-hint form-hint--inline">0 表示不限</span>
                 </el-form-item>
               </div>
 
-              <el-form-item label="过期时间">
+              <el-form-item>
+                <template #label><FormLabelTip label="过期时间" tip="留空永不过期" /></template>
                 <el-input
                   v-model="form.expireTime"
                   class="mono-input"
                   placeholder="yyyy-MM-dd HH:mm:ss"
                   clearable
                 />
-                <p class="form-hint">留空永不过期。</p>
               </el-form-item>
             </el-form>
           </el-tab-pane>
@@ -564,7 +569,19 @@ onMounted(() => {
             我已妥善保存
           </el-button>
         </template>
-        <FormActions v-else :saving="saving" @cancel="modalOpen = false" @save="submitForm" />
+        <template v-else>
+          <el-button
+            v-if="activeTab === 'scope'"
+            class="modal-foot__clear"
+            plain
+            :disabled="!form.scopes || saving"
+            @click="form.scopes = ''"
+          >
+            <template #icon><BaseIcon name="trash" :size="15" /></template>
+            清空
+          </el-button>
+          <FormActions :saving="saving" @cancel="modalOpen = false" @save="submitForm" />
+        </template>
       </template>
     </BaseModal>
 
@@ -647,6 +664,10 @@ onMounted(() => {
 </template>
 
 <style scoped>
+.modal-foot__clear {
+  margin-right: auto;
+}
+
 .secret-mask {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 12.5px;
@@ -682,24 +703,6 @@ onMounted(() => {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
-}
-
-.form-hint {
-  width: 100%;
-  margin: 4px 0 0;
-  font-size: 12px;
-  line-height: 1.5;
-  color: var(--text-3);
-}
-
-.form-hint--warn {
-  color: var(--warning);
-}
-
-.form-hint--inline {
-  display: inline-block;
-  width: auto;
-  margin: 0 0 0 8px;
 }
 
 .mono-input :deep(.el-input__inner),

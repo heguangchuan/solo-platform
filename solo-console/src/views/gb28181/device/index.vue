@@ -22,6 +22,7 @@ import ConfirmDialog from '@/components/aura/ConfirmDialog.vue'
 import DetailList, { type DetailRow } from '@/components/aura/DetailList.vue'
 import EmptyState from '@/components/aura/EmptyState.vue'
 import FormActions from '@/components/aura/FormActions.vue'
+import FormLabelTip from '@/components/aura/FormLabelTip.vue'
 import IdentityCell from '@/components/aura/IdentityCell.vue'
 import ListToolbar from '@/components/aura/ListToolbar.vue'
 import RowActions from '@/components/aura/RowActions.vue'
@@ -755,14 +756,14 @@ onMounted(() => {
           </el-select>
         </el-form-item>
 
-        <el-form-item label="注册有效期">
+        <el-form-item>
+          <template #label><FormLabelTip label="注册有效期" tip="单位：秒" /></template>
           <el-input-number v-model="form.expires" :min="60" :step="60" controls-position="right" />
-          <span class="form-hint form-hint--inline">秒</span>
         </el-form-item>
 
-        <el-form-item label="目录订阅周期">
+        <el-form-item>
+          <template #label><FormLabelTip label="目录订阅周期" tip="单位：秒，0 表示不订阅" /></template>
           <el-input-number v-model="form.subscribeCycleForCatalog" :min="0" :step="60" controls-position="right" />
-          <span class="form-hint form-hint--inline">秒，0 表示不订阅</span>
         </el-form-item>
       </el-form>
 
@@ -801,12 +802,6 @@ onMounted(() => {
 
 .form-grid :deep(.el-select) {
   width: 100%;
-}
-
-.form-hint--inline {
-  margin-left: 8px;
-  font-size: 12px;
-  color: var(--text-3);
 }
 
 .device-detail {

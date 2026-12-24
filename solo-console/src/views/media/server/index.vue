@@ -10,6 +10,7 @@ import ConfirmDialog from '@/components/aura/ConfirmDialog.vue'
 import DetailList, { type DetailRow } from '@/components/aura/DetailList.vue'
 import EmptyState from '@/components/aura/EmptyState.vue'
 import FormActions from '@/components/aura/FormActions.vue'
+import FormLabelTip from '@/components/aura/FormLabelTip.vue'
 import IdentityCell from '@/components/aura/IdentityCell.vue'
 import ListToolbar from '@/components/aura/ListToolbar.vue'
 import RowActions from '@/components/aura/RowActions.vue'
@@ -425,21 +426,21 @@ onMounted(() => {
           />
         </el-form-item>
 
-        <el-form-item label="播放端口">
+        <el-form-item>
+          <template #label><FormLabelTip label="播放端口" tip="0 表示同服务端口" /></template>
           <el-input-number v-model="form.streamHttpPort" :min="0" :max="65535" controls-position="right" />
-          <span class="form-hint form-hint--inline">0 表示同服务端口</span>
         </el-form-item>
 
-        <el-form-item label="RTSP 端口">
+        <el-form-item>
+          <template #label><FormLabelTip label="RTSP 端口" tip="0 表示不生成 RTSP 地址" /></template>
           <el-input-number v-model="form.rtspPort" :min="0" :max="65535" controls-position="right" />
-          <span class="form-hint form-hint--inline">0 表示不生成 RTSP 地址</span>
         </el-form-item>
 
-        <el-form-item class="span-2" label="WebRTC 端口">
+        <el-form-item class="span-2">
+          <template #label>
+            <FormLabelTip label="WebRTC 端口" tip="取 ZLM [rtc].port（默认 8000），网页喊话必配，防火墙需放行 UDP" />
+          </template>
           <el-input-number v-model="form.rtcPort" :min="0" :max="65535" controls-position="right" />
-          <span class="form-hint form-hint--inline">
-            取 ZLM [rtc].port（默认 8000），网页喊话必配，防火墙需放行 UDP
-          </span>
         </el-form-item>
       </el-form>
 
@@ -474,11 +475,5 @@ onMounted(() => {
   color: var(--text-2);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
-}
-
-.form-hint--inline {
-  margin-left: 8px;
-  font-size: 12px;
-  color: var(--text-3);
 }
 </style>

@@ -16,6 +16,7 @@ import ConfirmDialog from '@/components/aura/ConfirmDialog.vue'
 import DetailList, { type DetailRow } from '@/components/aura/DetailList.vue'
 import EmptyState from '@/components/aura/EmptyState.vue'
 import FormActions from '@/components/aura/FormActions.vue'
+import FormLabelTip from '@/components/aura/FormLabelTip.vue'
 import IdentityCell from '@/components/aura/IdentityCell.vue'
 import ListToolbar from '@/components/aura/ListToolbar.vue'
 import RowActions from '@/components/aura/RowActions.vue'
@@ -380,7 +381,10 @@ defineExpose({ reload })
       :show-close="!saving"
     >
       <el-form class="form-grid" label-position="top" @submit.prevent="submitForm">
-        <el-form-item label="推流方标识" required :error="clientIdError">
+        <el-form-item required :error="clientIdError">
+          <template #label>
+            <FormLabelTip label="推流方标识" :tip="modalMode === 'edit' ? '创建后不可修改' : ''" />
+          </template>
           <el-input
             v-model="form.clientId"
             class="mono-input"
@@ -389,7 +393,6 @@ defineExpose({ reload })
             clearable
             @input="clientIdError = ''"
           />
-          <span v-if="modalMode === 'edit'" class="form-hint">推流方标识创建后不可修改</span>
         </el-form-item>
 
         <el-form-item label="授权状态">
@@ -559,11 +562,5 @@ defineExpose({ reload })
   gap: 8px;
   font-size: 12.5px;
   color: var(--text-2);
-}
-
-.form-hint {
-  margin-top: 4px;
-  font-size: 12px;
-  color: var(--text-3);
 }
 </style>

@@ -56,8 +56,6 @@ function toggle(code: string) {
   emit('update:modelValue', next.join(','))
 }
 
-const clearAll = () => emit('update:modelValue', '')
-
 const endpointTitle = (scope: OpenApiScope) =>
   scope.endpoints.map((item) => `${item.method} ${item.path} ${item.summary}`.trim()).join('\n')
 
@@ -136,13 +134,6 @@ onMounted(ensureLoaded)
         没有匹配的权限项
       </div>
     </template>
-
-    <div class="scope-panel__foot">
-      <el-button plain :disabled="!selectedCodes.length" @click="clearAll">
-        <template #icon><BaseIcon name="trash" :size="14" /></template>
-        清空
-      </el-button>
-    </div>
   </div>
 </template>
 
@@ -307,12 +298,5 @@ onMounted(ensureLoaded)
   font-family: ui-monospace, monospace;
   font-size: 12px;
   cursor: pointer;
-}
-
-.scope-panel__foot {
-  display: flex;
-  justify-content: flex-end;
-  padding-top: 10px;
-  border-top: 1px solid var(--border-soft);
 }
 </style>
