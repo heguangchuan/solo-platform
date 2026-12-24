@@ -19,9 +19,8 @@ import RowActions from '@/components/aura/RowActions.vue'
 import { usePaginatedList } from '@/composables/usePaginatedList'
 
 const columns = [
-  { key: 'channelName', label: '录像信息' },
-  { key: 'deviceId', label: '设备编码' },
-  { key: 'channelId', label: '通道编码' },
+  { key: 'deviceId', label: '设备信息' },
+  { key: 'channelId', label: '通道信息' },
   { key: 'startTime', label: '开始时间' },
   { key: 'endTime', label: '结束时间' },
   { key: 'duration', label: '录像时长' },
@@ -323,19 +322,21 @@ onMounted(() => {
       :loading-more="loadingMore"
       @load="loadMore"
     >
-      <template #channelName="{ row }">
+      <template #deviceId="{ row }">
+        <IdentityCell
+          icon="monitor"
+          tone="sky"
+          :title="row.deviceName || row.deviceId || '—'"
+          :subtitle="row.deviceName ? row.deviceId || '' : ''"
+        />
+      </template>
+      <template #channelId="{ row }">
         <IdentityCell
           icon="play"
           tone="violet"
-          :title="row.channelName || '录像文件'"
-          :subtitle="row.deviceName || ''"
+          :title="row.channelName || row.channelId || '—'"
+          :subtitle="row.channelName ? row.channelId || '' : ''"
         />
-      </template>
-      <template #deviceId="{ row }">
-        <span class="cell-mono">{{ row.deviceId || '—' }}</span>
-      </template>
-      <template #channelId="{ row }">
-        <span class="cell-mono">{{ row.channelId || '—' }}</span>
       </template>
       <template #startTime="{ row }">
         <span class="cell-mono">{{ row.startTime || '—' }}</span>
