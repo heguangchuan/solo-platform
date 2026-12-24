@@ -1,5 +1,4 @@
-import type { AxiosResponse } from 'axios'
-import service, { get, post, put, del } from '@/utils/request'
+import { get, post, put, del, postBlob } from '@/utils/request'
 import type {
   SysUser,
   UserPageRequest,
@@ -40,8 +39,8 @@ export function deleteUserBatchApi(ids: string[]) {
 }
 
 /** 导出用户 Excel（blob），支持按筛选条件或选中 id 导出 */
-export function exportUserApi(data: UserExportRequest): Promise<AxiosResponse<Blob>> {
-  return service.post('/api/user/export', data, { responseType: 'blob' })
+export function exportUserApi(data: UserExportRequest): Promise<Blob> {
+  return postBlob('/api/user/export', data)
 }
 
 /** 按状态统计用户数（全局口径，与查询条件无关） */

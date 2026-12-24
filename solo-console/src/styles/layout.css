@@ -1,0 +1,1514 @@
+:root {
+  --app-header-height: 56px;
+  --app-sidebar-width: 220px;
+  --app-sidebar-collapsed-width: 64px;
+  --app-header-padding-x: 16px;
+  --app-tabs-padding-x: 12px;
+  --app-tabs-height: 40px;
+  --app-tabs-item-height: 30px;
+  --app-tabs-item-gap: 6px;
+  --app-tabs-item-padding-x: 12px;
+  --app-content-padding: 16px;
+  --app-gap: 12px;
+  /* 侧栏与内容区共用中性色阶，亮暗各一套；不跟随主题色，避免暗黑下 hover 发白 */
+  --app-sidebar-bg: #f7f9fc;
+  --app-sidebar-submenu-bg: #f0f3f8;
+  --app-sidebar-hover-bg: #e9eef6;
+  --app-sidebar-active-bg: #dbe7f7;
+  --app-sidebar-text: #303133;
+  --app-sidebar-hover-text: #1f2d3d;
+  --app-sidebar-active-text: #2f5da8;
+  --app-sidebar-active-bar: #4a75b5;
+  --app-sidebar-border-color: #e4e9f0;
+  --app-brand-gap: 8px;
+  --app-transition: 160ms ease;
+  --app-border-color: var(--el-border-color-light);
+  --app-border-width: 1px;
+  --app-fill: 100%;
+  --app-zero: 0;
+  --app-grow: 1;
+  --app-no-shrink: 0;
+  --app-brand-weight: 600;
+  --app-login-width: 900px;
+  --app-login-background: var(--el-fill-color-blank);
+  --app-login-radius: 18px;
+  --app-login-panel-padding: 22px;
+  --app-login-form-width: 340px;
+  --app-login-gap: 18px;
+  --app-login-logo-size: 46px;
+  --app-login-logo-font-size: 24px;
+  --app-login-brand-name-size: 18px;
+  --app-login-brand-tagline-size: 12px;
+  --app-login-brand-title-size: 34px;
+  --app-login-brand-desc-size: 14px;
+  --app-login-kicker-size: 11px;
+  --app-login-title-size: 22px;
+  --app-login-subtitle-size: 12px;
+  --app-login-footer-size: 12px;
+  --app-login-card-radius: var(--app-login-radius);
+  --app-login-logo-bg: rgb(255 255 255 / 16%);
+  --app-login-logo-color: #fff;
+  --app-login-subtitle-color: var(--el-text-color-secondary);
+  --app-login-footer-color: var(--el-text-color-placeholder);
+  --app-profile-min-width: 280px;
+  --app-input-code-width: 228px;
+  --app-user-filter-width: var(--app-input-code-width);
+  --app-row-action-gap: 8px;
+  --app-table-header-bg: var(--el-fill-color-light);
+  --app-table-header-color: var(--el-text-color-regular);
+  --app-user-dialog-width: 800px;
+  --app-user-role-dialog-width: 480px;
+  --app-user-reset-dialog-width: 420px;
+  --app-role-dialog-width: 640px;
+  --app-role-permission-dialog-width: 680px;
+  --app-permission-dialog-width: 780px;
+  --app-message-dialog-width: 520px;
+}
+
+html,
+body,
+#app {
+  height: var(--app-fill);
+  margin: var(--app-zero);
+}
+
+html.dark {
+  color-scheme: dark;
+  --app-sidebar-bg: #1d2027;
+  --app-sidebar-submenu-bg: #171a20;
+  --app-sidebar-hover-bg: #272c36;
+  --app-sidebar-active-bg: #2f3a50;
+  --app-sidebar-text: #b9c2d0;
+  --app-sidebar-hover-text: #e4eaf2;
+  --app-sidebar-active-text: #a9c7ff;
+  --app-sidebar-active-bar: #6f9ce0;
+  --app-sidebar-border-color: #2a303b;
+}
+
+/* 暗色弹窗用表头那种中性灰，跟内容区同色相；行选中色带主色蓝，在深底上反而违和。靠淡光晕分层，不硬加边框 */
+html.dark .el-dialog {
+  --el-dialog-bg-color: var(--app-table-header-bg);
+  box-shadow: 0 0 24px rgb(255 255 255 / 4%), 0 18px 48px rgb(0 0 0 / 60%);
+}
+
+html.dark body,
+html.dark #app {
+  background: var(--el-bg-color-page);
+}
+
+.app-shell {
+  height: var(--app-fill);
+}
+
+.app-aside {
+  width: var(--app-sidebar-width);
+  height: var(--app-fill);
+  min-height: var(--app-zero);
+  overflow: hidden;
+  background: var(--app-sidebar-bg);
+  transition: width var(--app-transition);
+}
+
+.app-aside .el-menu,
+.app-menu-popper {
+  --el-menu-bg-color: var(--app-sidebar-bg);
+  --el-menu-text-color: var(--app-sidebar-text);
+  --el-menu-hover-text-color: var(--app-sidebar-hover-text);
+  --el-menu-active-color: var(--app-sidebar-active-text);
+  --el-menu-hover-bg-color: var(--app-sidebar-hover-bg);
+  --el-menu-item-hover-fill: var(--app-sidebar-hover-bg);
+  --el-menu-border-color: var(--app-sidebar-border-color);
+}
+
+.app-aside .el-menu {
+  height: var(--app-fill);
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+.app-aside .el-menu,
+.app-menu-popper .el-menu--popup {
+  background-color: var(--app-sidebar-bg);
+  border-right-color: var(--app-sidebar-border-color);
+}
+
+.app-aside .el-menu .el-menu {
+  background-color: var(--app-sidebar-submenu-bg);
+}
+
+.app-aside .el-menu-item.is-active,
+.app-menu-popper .el-menu-item.is-active {
+  background-color: var(--app-sidebar-active-bg);
+  box-shadow: inset 3px 0 0 var(--app-sidebar-active-bar);
+}
+
+.app-aside .el-menu-item.is-active:hover,
+.app-menu-popper .el-menu-item.is-active:hover {
+  color: var(--app-sidebar-active-text);
+}
+
+.app-aside.is-collapsed {
+  width: var(--app-sidebar-collapsed-width);
+}
+
+.app-main {
+  min-width: var(--app-zero);
+  min-height: var(--app-zero);
+}
+
+.app-header {
+  display: flex;
+  box-sizing: border-box;
+  height: var(--app-header-height);
+  flex-shrink: var(--app-no-shrink);
+  align-items: center;
+  gap: var(--app-gap);
+  padding: var(--app-zero) var(--app-header-padding-x);
+  border-bottom: var(--app-border-width) solid var(--app-border-color);
+}
+
+.app-header .el-menu {
+  flex: var(--app-grow);
+  min-width: var(--app-zero);
+  height: var(--app-header-height);
+  overflow: hidden;
+  border-bottom-color: var(--app-border-color);
+}
+
+.app-header .el-menu-item,
+.app-header .el-sub-menu__title {
+  height: var(--app-header-height);
+  line-height: var(--app-header-height);
+}
+
+.app-brand {
+  display: flex;
+  align-items: center;
+  gap: var(--app-brand-gap);
+  font-weight: var(--app-brand-weight);
+  white-space: nowrap;
+}
+
+.app-spacer {
+  flex: var(--app-grow);
+}
+
+.app-theme-color-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--app-gap);
+}
+
+.app-theme-color-title {
+  color: var(--el-text-color-regular);
+  font-size: var(--el-font-size-small);
+}
+
+.app-theme-color-presets {
+  display: flex;
+  gap: var(--app-brand-gap);
+}
+
+.app-theme-color-dot {
+  width: 18px;
+  height: 18px;
+  padding: var(--app-zero);
+  border: var(--app-zero);
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.app-theme-color-dot.is-active {
+  outline: 2px solid var(--el-color-primary);
+  outline-offset: 2px;
+}
+
+.app-tabs {
+  box-sizing: border-box;
+  height: var(--app-tabs-height);
+  padding: var(--app-zero) var(--app-tabs-padding-x);
+  border-bottom: var(--app-border-width) solid var(--app-border-color);
+}
+
+.app-tabs .el-tabs__header,
+.app-tabs .el-tabs__nav-wrap,
+.app-tabs .el-tabs__nav-scroll {
+  height: var(--app-tabs-height);
+  margin: var(--app-zero);
+}
+
+.app-tabs .el-tabs__nav {
+  display: flex;
+  height: var(--app-tabs-height);
+  align-items: center;
+  gap: var(--app-tabs-item-gap);
+  border: var(--app-zero);
+}
+
+.app-tabs .el-tabs__item {
+  display: flex;
+  height: var(--app-tabs-item-height);
+  align-items: center;
+  padding: var(--app-zero) var(--app-tabs-item-padding-x);
+  border: var(--app-zero);
+  border-radius: var(--el-border-radius-base);
+  background: transparent;
+  line-height: normal;
+}
+
+.app-tabs .el-tabs__item:not(.is-active):hover {
+  background: var(--el-fill-color-light);
+}
+
+/* 半透明主色叠在容器背景上，浅色是淡主色、暗色是深主色，激活态靠色相和字重区分，不依赖固定明度 */
+.app-tabs .el-tabs__item.is-active {
+  background: rgba(var(--el-color-primary-rgb), 0.16);
+  color: var(--el-color-primary);
+  font-weight: 600;
+}
+
+/* 暗色下 16% 主色和 hover 的 #262727 明度太接近，提高叠底比例；文字改中性亮色，和蓝底拉开色相更容易辨识 */
+html.dark .app-tabs .el-tabs__item.is-active {
+  background: rgba(var(--el-color-primary-rgb), 0.34);
+  color: var(--el-text-color-primary);
+}
+
+.app-tabs .el-tabs__item .is-icon-close {
+  margin: 0 var(--app-tabs-item-gap);
+}
+
+.app-tabs .el-tabs__active-bar {
+  display: none;
+}
+
+.app-tab-label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--app-tabs-item-gap);
+}
+
+.app-content {
+  min-height: var(--app-zero);
+  padding: var(--app-content-padding);
+}
+
+.app-center {
+  display: flex;
+  min-height: var(--app-fill);
+  align-items: center;
+  justify-content: center;
+}
+
+.app-block {
+  width: var(--app-fill);
+}
+
+.login-shell {
+  background:
+    radial-gradient(circle at 12% 18%, var(--el-color-primary-light-9), transparent 34%),
+    radial-gradient(circle at 86% 82%, var(--el-color-primary-light-8), transparent 30%),
+    var(--app-login-background);
+}
+
+.login-content {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 32px;
+}
+
+.login-stage {
+  width: min(var(--app-login-width), 100%);
+}
+
+.login-card {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  min-height: 440px;
+  overflow: hidden;
+  border: var(--app-border-width) solid var(--app-border-color);
+  border-radius: var(--app-login-card-radius);
+  background: var(--el-bg-color-overlay);
+  box-shadow: 0 24px 70px rgb(0 0 0 / 10%);
+}
+
+.login-brand {
+  position: relative;
+  display: flex;
+  min-height: 440px;
+  flex-direction: column;
+  overflow: hidden;
+  padding: var(--app-login-panel-padding);
+  background: linear-gradient(150deg, var(--el-color-primary), var(--el-color-primary-dark-2));
+  color: #fff;
+}
+
+.login-brand-top {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--app-login-gap);
+}
+
+.login-brand-logo {
+  display: flex;
+  width: var(--app-login-logo-size);
+  height: var(--app-login-logo-size);
+  flex-shrink: var(--app-no-shrink);
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  background: var(--app-login-logo-bg);
+  color: var(--app-login-logo-color);
+  font-size: var(--app-login-logo-font-size);
+}
+
+.login-brand-name {
+  font-size: var(--app-login-brand-name-size);
+  font-weight: var(--app-brand-weight);
+  line-height: 1.3;
+}
+
+.login-brand-tagline {
+  margin-top: 2px;
+  font-size: var(--app-login-brand-tagline-size);
+  opacity: 0.78;
+}
+
+.login-brand-body {
+  position: relative;
+  z-index: 1;
+  margin: auto 0;
+}
+
+.login-brand-title {
+  margin: var(--app-zero);
+  font-size: var(--app-login-brand-title-size);
+  font-weight: 600;
+  line-height: 1.28;
+  letter-spacing: 0.5px;
+}
+
+.login-brand-desc {
+  margin: 12px var(--app-zero) var(--app-zero);
+  font-size: var(--app-login-brand-desc-size);
+  line-height: 1.7;
+  opacity: 0.82;
+}
+
+.login-features {
+  display: grid;
+  gap: 12px;
+  margin: 28px var(--app-zero) var(--app-zero);
+  padding: var(--app-zero);
+  list-style: none;
+}
+
+.login-feature {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: var(--app-login-brand-desc-size);
+}
+
+.login-feature .el-icon {
+  display: flex;
+  width: 30px;
+  height: 30px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  background: rgb(255 255 255 / 14%);
+  font-size: 16px;
+}
+
+.login-brand-footer {
+  position: relative;
+  z-index: 1;
+  font-size: var(--app-login-footer-size);
+  opacity: 0.68;
+}
+
+.login-glow {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.login-glow-a {
+  top: -90px;
+  right: -90px;
+  width: 260px;
+  height: 260px;
+  background: rgb(255 255 255 / 12%);
+}
+
+.login-glow-b {
+  bottom: -70px;
+  left: -60px;
+  width: 180px;
+  height: 180px;
+  background: rgb(255 255 255 / 8%);
+}
+
+.login-panel {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  padding: 24px var(--app-login-panel-padding) var(--app-login-panel-padding);
+  background: var(--el-bg-color-overlay);
+}
+
+.login-panel-head {
+  margin-bottom: 14px;
+}
+
+.login-kicker {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--el-color-primary-light-9);
+  color: var(--el-color-primary);
+  font-size: var(--app-login-kicker-size);
+  font-weight: 600;
+}
+
+.login-panel-title {
+  margin: 8px var(--app-zero) 4px;
+  color: var(--el-text-color-primary);
+  font-size: var(--app-login-title-size);
+  font-weight: 600;
+}
+
+.login-panel-subtitle {
+  margin: var(--app-zero);
+  color: var(--app-login-subtitle-color);
+  font-size: var(--app-login-subtitle-size);
+}
+
+.login-form {
+  width: 100%;
+  max-width: var(--app-login-form-width);
+}
+
+.login-form .el-form-item {
+  margin-bottom: 16px;
+}
+
+.login-captcha-row {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+}
+
+.login-captcha-row .el-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.login-captcha-placeholder {
+  display: flex;
+  flex: 0 0 112px;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  height: 32px;
+  border: 1px dashed var(--el-border-color);
+  border-radius: var(--el-border-radius-base);
+  background: var(--el-fill-color-blank);
+  color: var(--el-text-color-placeholder);
+  font-size: var(--app-login-subtitle-size);
+  user-select: none;
+}
+
+.login-submit {
+  width: 100%;
+  height: 42px;
+  margin-top: 4px;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 2px;
+}
+
+.login-panel-footer {
+  margin-top: 18px;
+  color: var(--app-login-footer-color);
+  font-size: var(--app-login-footer-size);
+  text-align: center;
+}
+
+@media (max-width: 720px) {
+  .login-content {
+    padding: 16px;
+  }
+
+  .login-card {
+    grid-template-columns: 1fr;
+  }
+
+  .login-brand {
+    min-height: 220px;
+    padding: 28px;
+  }
+
+  .login-brand-body {
+    margin-top: 24px;
+  }
+
+  .login-brand-title {
+    font-size: 26px;
+  }
+
+  .login-features,
+  .login-brand-footer {
+    display: none;
+  }
+
+  .login-panel {
+    padding: 28px;
+  }
+}
+
+.app-page-alert {
+  margin-top: var(--app-gap);
+}
+
+.app-page-actions {
+  display: flex;
+  gap: var(--app-gap);
+  margin-top: var(--app-gap);
+  margin-bottom: var(--app-gap);
+}
+
+.app-profile-layout {
+  display: grid;
+  grid-template-columns: minmax(var(--app-profile-min-width), 320px) minmax(0, 1fr);
+  align-items: start;
+  gap: var(--app-gap);
+}
+
+.app-profile-card {
+  padding: 24px 20px;
+}
+
+.app-profile-identity {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  text-align: center;
+}
+
+.app-profile-avatar {
+  --el-avatar-text-color: var(--el-color-primary);
+  --el-avatar-bg-color: var(--el-color-primary-light-9);
+  font-size: 24px;
+  font-weight: var(--app-brand-weight);
+}
+
+.app-profile-identity-name {
+  margin-top: 6px;
+  font-size: 16px;
+  font-weight: var(--app-brand-weight);
+}
+
+.app-profile-identity-account {
+  color: var(--el-text-color-secondary);
+  font-size: 12px;
+}
+
+.app-profile-divider {
+  margin: 16px 0;
+}
+
+.app-profile-info {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.app-profile-info-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+}
+
+.app-profile-info-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--el-text-color-secondary);
+}
+
+.app-profile-info-value {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.app-profile-subtitle {
+  margin-bottom: 12px;
+  color: var(--el-text-color-secondary);
+  font-size: 11px;
+  font-weight: var(--app-brand-weight);
+  letter-spacing: 0.06em;
+}
+
+.app-profile-roles {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.app-profile-role {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border: 1px solid var(--el-border-color-light);
+  border-radius: 6px;
+  background: var(--el-fill-color-light);
+  font-size: 12px;
+}
+
+.app-profile-role svg {
+  color: var(--el-text-color-secondary);
+}
+
+.app-profile-empty {
+  color: var(--el-text-color-secondary);
+  font-size: 12px;
+}
+
+.app-profile-alert {
+  margin-top: 16px;
+}
+
+.app-profile-editor {
+  padding: 0 20px 20px;
+}
+
+.app-profile-tabs .el-tabs__header {
+  margin-bottom: 0;
+}
+
+.app-profile-tabs .el-tabs__content {
+  padding-top: 20px;
+}
+
+.app-profile-tab-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.app-profile-form {
+  max-width: 420px;
+}
+
+.app-profile-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--app-gap);
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--el-border-color-light);
+}
+
+.app-profile-password-rules {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  line-height: 1.7;
+}
+
+@media (max-width: 900px) {
+  .app-profile-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.app-page {
+  display: flex;
+  height: var(--app-fill);
+  flex-direction: column;
+}
+
+.app-page .el-form,
+.app-user-actions {
+  flex-shrink: var(--app-no-shrink);
+}
+
+.app-page .el-form-item {
+  margin-right: var(--app-gap);
+}
+
+.app-user-actions {
+  align-items: center;
+  margin-bottom: var(--app-gap);
+}
+
+.app-user-filter,
+.app-input-code-width {
+  width: var(--app-input-code-width);
+}
+
+/* ELP 给日期框写死了 220px，单 class 压不过，得用三个 class 拉齐 */
+.el-date-editor.el-input.app-input-code-width {
+  width: var(--app-input-code-width);
+}
+
+.app-user-editor-dialog {
+  max-width: calc(100vw - 32px);
+  max-height: calc(100vh - 120px);
+}
+
+.app-user-editor-dialog .el-dialog__header {
+  padding: 20px 28px 12px;
+}
+
+.app-user-editor-dialog .el-dialog__title {
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.app-user-editor-dialog .el-dialog__body {
+  padding: 8px 28px 4px;
+  max-height: calc(85vh - 128px);
+  overflow-y: auto;
+}
+
+.app-user-editor-dialog .el-dialog__footer {
+  padding: 12px 28px 20px;
+}
+
+.app-user-editor-dialog .el-dialog__footer .el-button {
+  min-width: 88px;
+}
+
+.app-user-editor-dialog .app-user-dialog-hint {
+  margin-bottom: 10px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: var(--el-fill-color-light);
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.app-user-editor-dialog .app-user-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 24px;
+  row-gap: 12px;
+  width: 100%;
+  padding-bottom: 16px;
+}
+
+.app-user-editor-dialog .app-user-form .el-form-item {
+  width: 100%;
+  margin-right: var(--app-zero);
+  margin-bottom: var(--app-zero);
+}
+
+.app-user-form .el-form-item__label {
+  padding-bottom: var(--app-zero);
+  font-weight: 500;
+  line-height: 36px;
+}
+
+.app-user-form .app-input-code-width,
+.app-user-form .el-input,
+.app-user-form .el-select {
+  width: 100%;
+}
+
+.app-user-form .el-input__wrapper,
+.app-user-form .el-select__wrapper {
+  min-height: 36px;
+}
+
+.app-user-dialog-hint {
+  margin: var(--app-zero);
+  color: var(--el-text-color-secondary);
+  font-size: 12px;
+  line-height: 1.6;
+  margin-bottom: 4px;
+}
+
+.app-user-role-dialog .el-dialog__body {
+  padding-top: 4px;
+}
+
+.app-role-assign-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.app-role-assign-count {
+  flex: none;
+  color: var(--el-text-color-secondary);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.app-role-assign-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  height: 360px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.app-role-assign-list .el-checkbox {
+  align-items: center;
+  height: 30px;
+  margin-right: 0;
+}
+
+.app-role-assign-name {
+  font-size: 13px;
+}
+
+.app-role-assign-code {
+  margin-left: 8px;
+  color: var(--el-text-color-secondary);
+  font-size: 12px;
+}
+
+.app-force-password-hint {
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--el-border-color-lighter);
+  border-radius: 6px;
+  background: var(--el-fill-color-light);
+  color: var(--el-text-color-secondary);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.app-row-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--app-row-action-gap);
+  white-space: nowrap;
+}
+
+.app-row-actions .el-button + .el-button {
+  margin-left: var(--app-zero);
+}
+
+.app-message-content {
+  white-space: pre-wrap;
+}
+
+.app-role-actions {
+  align-items: center;
+}
+
+.app-role-total,
+.app-user-total {
+  margin-left: auto;
+  color: var(--el-text-color-secondary);
+  font-size: 12px;
+}
+
+.app-role-editor-dialog,
+.app-role-permission-dialog {
+  max-width: calc(100vw - 32px);
+  max-height: calc(100vh - 64px);
+}
+
+.app-role-editor-dialog .el-dialog__header,
+.app-role-permission-dialog .el-dialog__header {
+  padding: 20px 28px 12px;
+}
+
+.app-role-editor-dialog .el-dialog__title,
+.app-role-permission-dialog .el-dialog__title {
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.app-role-editor-dialog .el-dialog__body,
+.app-role-permission-dialog .el-dialog__body {
+  max-height: calc(85vh - 128px);
+  padding: 8px 28px 4px;
+  overflow-y: auto;
+}
+
+.app-role-editor-dialog .el-dialog__footer,
+.app-role-permission-dialog .el-dialog__footer {
+  padding: 12px 28px 20px;
+}
+
+.app-role-editor-dialog .el-dialog__footer .el-button,
+.app-role-permission-dialog .el-dialog__footer .el-button {
+  min-width: 88px;
+}
+
+.app-role-editor-dialog .el-dialog__header {
+  padding: 20px 32px 12px;
+}
+
+.app-role-editor-dialog .el-dialog__body {
+  padding: 16px 32px 4px;
+}
+
+.app-role-editor-dialog .el-dialog__footer {
+  padding: 12px 32px 20px;
+}
+
+.app-role-form {
+  width: 100%;
+  padding-bottom: 8px;
+}
+
+.app-role-form .el-form-item {
+  width: 100%;
+  margin-right: var(--app-zero);
+  margin-bottom: 18px;
+}
+
+.app-role-form .el-form-item:last-child {
+  margin-bottom: var(--app-zero);
+}
+
+.app-role-form .el-form-item__label {
+  padding-bottom: var(--app-zero);
+  font-weight: 500;
+  line-height: 36px;
+}
+
+.app-role-form .el-input,
+.app-role-form .el-textarea {
+  width: 100%;
+}
+
+.app-role-permission-dialog .el-dialog__body {
+  overflow: hidden;
+}
+
+.app-role-permission-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.app-role-permission-title {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.app-role-permission-count {
+  margin-left: 8px;
+  color: var(--el-color-primary);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.app-role-permission-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.app-role-permission-tree-wrap,
+.app-role-permission-empty {
+  height: calc(100vh - 350px);
+  min-height: 160px;
+  max-height: 320px;
+  overflow: auto;
+}
+
+.app-role-permission-tree-wrap {
+  padding: 8px;
+  border: 1px solid var(--el-border-color-light);
+  border-radius: 8px;
+}
+
+.app-role-permission-node {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.app-permission-total {
+  margin-left: auto;
+  color: var(--el-text-color-secondary);
+  font-size: 12px;
+}
+
+.app-permission-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  vertical-align: middle;
+}
+
+.app-permission-editor-dialog {
+  max-width: calc(100vw - 32px);
+  max-height: calc(100vh - 64px);
+}
+
+.app-permission-editor-dialog .el-dialog__header {
+  padding: 20px 32px 12px;
+}
+
+.app-permission-editor-dialog .el-dialog__title {
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.app-permission-editor-dialog .el-dialog__body {
+  max-height: calc(85vh - 128px);
+  padding: 16px 32px 4px;
+  overflow-y: auto;
+}
+
+.app-permission-editor-dialog .el-dialog__footer {
+  padding: 12px 32px 20px;
+}
+
+.app-permission-editor-dialog .el-dialog__footer .el-button {
+  min-width: 88px;
+}
+
+.app-permission-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 32px;
+  row-gap: 16px;
+  width: 100%;
+  padding-bottom: 8px;
+}
+
+.app-permission-form .el-form-item {
+  width: 100%;
+  margin-right: var(--app-zero);
+  margin-bottom: var(--app-zero);
+}
+
+.app-permission-form .el-form-item__label {
+  padding-bottom: var(--app-zero);
+  font-weight: 500;
+  line-height: 36px;
+}
+
+.app-permission-form .el-input,
+.app-permission-form .el-select,
+.app-permission-form .el-input-number {
+  width: 100%;
+}
+
+.app-dialog-header-close {
+  width: 28px;
+  height: 28px;
+  margin-left: auto;
+  padding: var(--app-zero);
+  flex: none;
+  font-size: 16px;
+}
+
+.app-icon-picker-reference {
+  width: 100%;
+}
+
+.app-icon-picker-reference .el-input__wrapper {
+  cursor: pointer;
+}
+
+.app-icon-picker {
+  padding: 2px;
+}
+
+.app-icon-picker-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.app-icon-picker-head .el-input {
+  flex: 1;
+}
+
+.app-icon-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+  max-height: 224px;
+  padding: 2px;
+  overflow-y: auto;
+}
+
+.app-icon-picker-grid .el-button {
+  width: 100%;
+  height: 32px;
+  margin: var(--app-zero);
+  padding: var(--app-zero);
+  font-size: 16px;
+}
+
+.app-icon-picker-grid .el-button + .el-button {
+  margin-left: var(--app-zero);
+}
+
+.app-icon-picker-clear {
+  cursor: pointer;
+  color: var(--el-text-color-placeholder);
+}
+
+.app-icon-picker-clear:hover {
+  color: var(--el-color-primary);
+}
+
+.app-icon-picker-empty {
+  padding: 24px 0;
+  color: var(--el-text-color-secondary);
+  font-size: 12px;
+  text-align: center;
+}
+
+/* ===== 系统设置 ===== */
+.app-config-actions,
+.app-dict-actions,
+.app-region-actions {
+  align-items: center;
+}
+
+.app-config-total,
+.app-dict-total,
+.app-region-total {
+  margin-left: auto;
+  color: var(--el-text-color-secondary);
+  font-size: 12px;
+}
+
+.app-setting-editor-dialog {
+  max-width: calc(100vw - 32px);
+  max-height: calc(100vh - 64px);
+}
+
+.app-setting-editor-dialog .el-dialog__header {
+  padding: 20px 28px 12px;
+}
+
+.app-setting-editor-dialog .el-dialog__title {
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.app-setting-editor-dialog .el-dialog__body {
+  max-height: calc(85vh - 128px);
+  padding: 8px 28px 4px;
+  overflow-y: auto;
+}
+
+.app-setting-editor-dialog .el-dialog__footer {
+  padding: 12px 28px 20px;
+}
+
+.app-setting-editor-dialog .el-dialog__footer .el-button {
+  min-width: 88px;
+}
+
+/* 与角色编辑弹窗一致：单列、label 在左 */
+.app-setting-form {
+  width: 100%;
+  padding-bottom: 8px;
+}
+
+.app-setting-form .el-form-item {
+  width: 100%;
+  margin-right: var(--app-zero);
+  margin-bottom: 18px;
+}
+
+.app-setting-form .el-form-item:last-child {
+  margin-bottom: var(--app-zero);
+}
+
+.app-setting-form .el-form-item__label {
+  padding-bottom: var(--app-zero);
+  font-weight: 500;
+  line-height: 36px;
+}
+
+.app-setting-form .el-input,
+.app-setting-form .el-textarea,
+.app-setting-form .el-select {
+  width: 100%;
+}
+
+.app-server-total,
+.app-file-total,
+.app-log-total,
+.app-online-total,
+.app-message-total {
+  margin-left: auto;
+  color: var(--el-text-color-secondary);
+  font-size: 12px;
+}
+
+.app-select-status-width {
+  width: 140px;
+}
+
+.app-file-date-width {
+  width: 360px;
+  max-width: 100%;
+}
+
+
+.app-input-full-width {
+  width: 100%;
+}
+
+.app-dict-data-toolbar {
+  display: flex;
+  gap: var(--app-gap);
+  margin-bottom: var(--app-gap);
+}
+
+.app-dict-load-more {
+  padding-top: 8px;
+  text-align: center;
+}
+
+.app-region-code {
+  color: var(--el-text-color-secondary);
+  font-family: var(--el-font-family-mono, monospace);
+}
+
+.app-region-hint {
+  margin: 8px 0 0;
+  color: var(--el-text-color-secondary);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+/* ===== 测试管理 ===== */
+.app-input-wide-width {
+  width: 360px;
+}
+
+.app-test-tabs > .el-tabs__content {
+  padding: 16px 0;
+}
+
+.app-test-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.app-test-card {
+  padding: 16px;
+  border: 1px solid var(--el-border-color-lighter);
+  border-radius: 8px;
+}
+
+.app-test-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.app-test-section-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--el-text-color-primary);
+  font-weight: 600;
+}
+
+.app-test-scene-info {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 6px;
+  background: var(--el-fill-color-light);
+  color: var(--el-text-color-secondary);
+  font-size: 12px;
+}
+
+.app-test-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.app-test-hint {
+  color: var(--el-text-color-secondary);
+  font-size: 12px;
+}
+
+.app-test-form .el-form-item {
+  margin-bottom: 8px;
+}
+
+.app-test-form-actions .el-form-item__content {
+  gap: 8px;
+}
+
+.app-test-stats {
+  margin: 0 !important;
+}
+
+.app-test-stat {
+  padding: 12px;
+  border: 1px solid var(--el-border-color-lighter);
+  border-radius: 6px;
+  text-align: center;
+}
+
+.app-test-stat-label {
+  color: var(--el-text-color-secondary);
+  font-size: 12px;
+}
+
+.app-test-stat-value {
+  margin-top: 4px;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.app-test-stat-value small {
+  margin-left: 2px;
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.app-test-stat-primary { color: var(--el-color-primary); }
+.app-test-stat-success { color: var(--el-color-success); }
+.app-test-stat-danger { color: var(--el-color-danger); }
+.app-test-stat-muted { color: var(--el-text-color-secondary); }
+
+.app-test-log {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 280px;
+  overflow-y: auto;
+  padding: 8px;
+  border: 1px solid var(--el-border-color-lighter);
+  border-radius: 6px;
+}
+
+.app-test-log-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+  border-left: 2px solid var(--el-color-success);
+  border-radius: 2px;
+  font-size: 12px;
+}
+
+.app-test-log-row.fail {
+  border-left-color: var(--el-color-danger);
+}
+
+.app-test-log-time {
+  color: var(--el-text-color-secondary);
+  font-family: var(--el-font-family-mono, monospace);
+  font-size: 11px;
+}
+
+.app-test-hidden-input {
+  display: none;
+}
+
+.app-test-progress {
+  width: 160px;
+}
+
+.app-test-upload-result {
+  display: grid;
+  grid-template-columns: 72px 1fr;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 14px;
+  border: 1px solid var(--el-border-color-lighter);
+  border-radius: 6px;
+  font-size: 13px;
+}
+
+.app-test-upload-result span {
+  color: var(--el-text-color-secondary);
+}
+
+.app-test-upload-result a {
+  color: var(--el-color-primary);
+  word-break: break-all;
+}
+
+.app-test-xss-form .el-textarea {
+  font-family: var(--el-font-family-mono, monospace);
+}
+
+.app-test-xss-results {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.app-test-xss-result {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--el-border-color-lighter);
+  border-left: 3px solid var(--el-color-success);
+  border-radius: 6px;
+  background: var(--el-fill-color-light);
+}
+
+.app-test-xss-result.error {
+  border-left-color: var(--el-color-danger);
+}
+
+.app-test-xss-result-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.app-test-code {
+  max-height: 200px;
+  overflow: auto;
+  margin: 0;
+  padding: 8px;
+  border-radius: 4px;
+  background: var(--el-fill-color);
+  font-family: var(--el-font-family-mono, monospace);
+  font-size: 11px;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+@media (max-width: 900px) {
+  .app-input-wide-width {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-aside {
+    transition: none;
+  }
+}

@@ -1,0 +1,595 @@
+/* ============================================================
+   Aura Admin × Element Plus 主题映射
+   把 Element Plus 的 --el-* 变量对齐到 Aura 设计令牌，
+   让 el-* 控件与自研组件保持同一套配色、圆角与明暗主题。
+   ============================================================ */
+
+:root {
+  --el-font-family: var(--font-sans);
+  --el-font-size-base: 14px;
+
+  /* 品牌色与语义色（基色直接引用设计令牌，随深浅主题自动切换） */
+  --el-color-primary: var(--primary);
+  --el-color-success: var(--success);
+  --el-color-warning: var(--warning);
+  --el-color-danger: var(--danger);
+  --el-color-error: var(--danger);
+  --el-color-info: var(--info);
+
+  /* 浅色主题下的派生色：与白色混合 */
+  --el-color-primary-light-3: #73a4ff;
+  --el-color-primary-light-5: #9bbeff;
+  --el-color-primary-light-7: #c3d8ff;
+  --el-color-primary-light-8: #d7e5ff;
+  --el-color-primary-light-9: #ebf2ff;
+  --el-color-primary-dark-2: #2c64cc;
+
+  --el-color-success-light-3: #95d475;
+  --el-color-success-light-5: #b3e19d;
+  --el-color-success-light-7: #d1edc4;
+  --el-color-success-light-8: #e1f3d8;
+  --el-color-success-light-9: #f0f9eb;
+  --el-color-success-dark-2: #529b2e;
+
+  --el-color-warning-light-3: #eebe77;
+  --el-color-warning-light-5: #f3d19e;
+  --el-color-warning-light-7: #f8e3c5;
+  --el-color-warning-light-8: #faecd8;
+  --el-color-warning-light-9: #fdf6ec;
+  --el-color-warning-dark-2: #b88230;
+
+  --el-color-danger-light-3: #f89898;
+  --el-color-danger-light-5: #fab6b6;
+  --el-color-danger-light-7: #fcd3d3;
+  --el-color-danger-light-8: #feeded;
+  --el-color-danger-light-9: #fef0f0;
+  --el-color-danger-dark-2: #c45656;
+  --el-color-error-light-3: #f89898;
+  --el-color-error-light-5: #fab6b6;
+  --el-color-error-light-7: #fcd3d3;
+  --el-color-error-light-8: #feeded;
+  --el-color-error-light-9: #fef0f0;
+  --el-color-error-dark-2: #c45656;
+
+  --el-color-info-light-3: #b1b3b8;
+  --el-color-info-light-5: #c8c9cc;
+  --el-color-info-light-7: #dedfe0;
+  --el-color-info-light-8: #e9e9eb;
+  --el-color-info-light-9: #f4f4f5;
+  --el-color-info-dark-2: #73767a;
+
+  /* 文字 */
+  --el-text-color-primary: var(--text-1);
+  --el-text-color-regular: var(--text-2);
+  --el-text-color-secondary: var(--text-3);
+  --el-text-color-placeholder: var(--text-3);
+  --el-text-color-disabled: var(--text-4);
+
+  /* 边框 */
+  --el-border-color: var(--border);
+  --el-border-color-light: var(--border);
+  --el-border-color-lighter: var(--border-soft);
+  --el-border-color-extra-light: var(--border-soft);
+  --el-border-color-dark: var(--border-strong);
+  --el-border-color-darker: var(--border-strong);
+  --el-border-color-hover: var(--border-strong);
+
+  /* 填充与背景 */
+  --el-fill-color: var(--surface-3);
+  --el-fill-color-light: var(--surface-2);
+  --el-fill-color-lighter: var(--surface-2);
+  --el-fill-color-extra-light: var(--surface-2);
+  --el-fill-color-dark: var(--surface-3);
+  --el-fill-color-darker: var(--surface-3);
+  --el-fill-color-blank: var(--surface);
+
+  --el-bg-color: var(--surface);
+  --el-bg-color-page: var(--bg);
+  --el-bg-color-overlay: var(--surface);
+
+  /* 圆角与阴影 */
+  --el-border-radius-base: 5px;
+  --el-border-radius-small: 4px;
+  --el-border-radius-round: 99px;
+  --el-box-shadow: var(--shadow-md);
+  --el-box-shadow-light: var(--shadow-md);
+  --el-box-shadow-lighter: var(--shadow-sm);
+  --el-box-shadow-dark: var(--shadow-lg);
+
+  /* 遮罩 */
+  --el-mask-color: rgba(0, 0, 0, 0.45);
+  --el-mask-color-extra-light: rgba(0, 0, 0, 0.24);
+  --el-overlay-color: rgba(0, 0, 0, 0.5);
+  --el-overlay-color-light: rgba(0, 0, 0, 0.5);
+  --el-overlay-color-lighter: rgba(0, 0, 0, 0.45);
+
+  /* 禁用态 */
+  --el-disabled-bg-color: var(--surface-3);
+  --el-disabled-text-color: var(--text-3);
+  --el-disabled-border-color: var(--border);
+
+  /* 组件尺寸：默认 36，大号 40，小号 28 */
+  --el-component-size-large: 40px;
+  --el-component-size: 36px;
+  --el-component-size-small: 28px;
+}
+
+html.dark {
+  /* 深色主题下的派生色：与深色背景混合 */
+  --el-color-primary-light-3: #3f6bb8;
+  --el-color-primary-light-5: #33548c;
+  --el-color-primary-light-7: #273c5f;
+  --el-color-primary-light-8: #21304a;
+  --el-color-primary-light-9: #1b2437;
+  --el-color-primary-dark-2: #7aa9ff;
+
+  --el-color-success-light-3: #4e8e2f;
+  --el-color-success-light-5: #3b6828;
+  --el-color-success-light-7: #294320;
+  --el-color-success-light-8: #20311c;
+  --el-color-success-light-9: #182217;
+  --el-color-success-dark-2: #85ce61;
+
+  --el-color-warning-light-3: #ad792c;
+  --el-color-warning-light-5: #805925;
+  --el-color-warning-light-7: #533b1e;
+  --el-color-warning-light-8: #3d2d19;
+  --el-color-warning-light-9: #272118;
+  --el-color-warning-dark-2: #ebb563;
+
+  --el-color-danger-light-3: #b65252;
+  --el-color-danger-light-5: #873f3f;
+  --el-color-danger-light-7: #582c2c;
+  --el-color-danger-light-8: #412323;
+  --el-color-danger-light-9: #2b1a1a;
+  --el-color-danger-dark-2: #f78989;
+  --el-color-error-light-3: #b65252;
+  --el-color-error-light-5: #873f3f;
+  --el-color-error-light-7: #582c2c;
+  --el-color-error-light-8: #412323;
+  --el-color-error-light-9: #2b1a1a;
+  --el-color-error-dark-2: #f78989;
+
+  --el-color-info-light-3: #6c6e72;
+  --el-color-info-light-5: #515355;
+  --el-color-info-light-7: #363738;
+  --el-color-info-light-8: #292a2b;
+  --el-color-info-light-9: #1d1d1e;
+  --el-color-info-dark-2: #a6a9ad;
+
+  --el-mask-color: rgba(0, 0, 0, 0.6);
+  --el-mask-color-extra-light: rgba(0, 0, 0, 0.3);
+  --el-overlay-color: rgba(0, 0, 0, 0.72);
+  --el-overlay-color-light: rgba(0, 0, 0, 0.66);
+  --el-overlay-color-lighter: rgba(0, 0, 0, 0.6);
+}
+
+/* ---------- 弹窗（BaseModal 基于 el-dialog） ---------- */
+.el-overlay {
+  background-color: var(--overlay);
+}
+
+.el-overlay-dialog {
+  padding: 24px;
+}
+
+.el-dialog.aura-dialog {
+  --el-dialog-padding-primary: 0;
+  --el-dialog-border-radius: var(--radius-lg);
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100vh - 48px);
+  max-width: calc(100vw - 24px);
+  padding: 0;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+}
+
+.el-dialog.aura-dialog .el-dialog__header {
+  padding: 0;
+  margin: 0;
+  flex-shrink: 0;
+}
+
+.el-dialog.aura-dialog .el-dialog__body {
+  padding: 0 20px 20px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  color: var(--text-2);
+  font-size: 13.5px;
+}
+
+.el-dialog.aura-dialog .el-dialog__footer {
+  padding: 0;
+  flex-shrink: 0;
+}
+
+/* ---------- 表单 ---------- */
+.el-form-item {
+  margin-bottom: 16px;
+}
+
+.el-form-item:last-child {
+  margin-bottom: 0;
+}
+
+.el-form--label-top .el-form-item .el-form-item__label {
+  height: auto;
+  margin-bottom: 0;
+  padding-bottom: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--text-2);
+}
+
+/* 必填星号：由 el-form-item 的 required 或 rules 生成，统一红色 */
+.el-form-item.is-required:not(.is-no-asterisk) > .el-form-item__label::before,
+.el-form-item.is-required:not(.is-no-asterisk) > .el-form-item__label-wrap > .el-form-item__label::before {
+  margin-right: 3px;
+  color: var(--danger);
+}
+
+/* 校验错误信息走文档流：占据表单项内部高度，避免绝对定位压到下一项或被底部裁切 */
+.el-form-item .el-form-item__error {
+  position: static;
+  width: 100%;
+  padding-top: 4px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--danger);
+}
+
+.el-input__wrapper,
+.el-textarea__inner {
+  border-radius: var(--radius-sm);
+  background-color: var(--surface);
+  font-size: 14px;
+  box-shadow: 0 0 0 1px var(--border) inset;
+}
+
+.el-input__wrapper:hover,
+.el-textarea__inner:hover {
+  box-shadow: 0 0 0 1px var(--border-strong) inset;
+}
+
+.el-input__wrapper.is-focus,
+.el-textarea__inner:focus {
+  box-shadow: 0 0 0 1px var(--primary) inset;
+}
+
+.el-input__inner {
+  color: var(--text-2);
+}
+
+.el-input__inner::placeholder,
+.el-textarea__inner::placeholder {
+  color: var(--text-3);
+}
+
+.el-input.is-disabled .el-input__wrapper {
+  background-color: var(--surface-3);
+  box-shadow: 0 0 0 1px var(--border) inset;
+}
+
+.el-textarea__inner {
+  padding: 6px 11px;
+  line-height: 1.6;
+}
+
+/* ---------- 下拉选择 ---------- */
+.el-select {
+  --el-select-border-color-hover: var(--border-strong);
+}
+
+.el-select__wrapper {
+  min-height: 36px;
+  padding: 4px 11px;
+  border-radius: var(--radius-sm);
+  background-color: var(--surface);
+  font-size: 14px;
+  box-shadow: 0 0 0 1px var(--border) inset;
+}
+
+.el-select__wrapper.is-hovering:not(.is-focused) {
+  box-shadow: 0 0 0 1px var(--border-strong) inset;
+}
+
+.el-select__wrapper.is-focused {
+  box-shadow: 0 0 0 1px var(--primary) inset;
+}
+
+.el-select__wrapper.is-disabled {
+  background-color: var(--surface-3);
+  box-shadow: 0 0 0 1px var(--border) inset;
+}
+
+.el-select__placeholder {
+  color: var(--text-3);
+}
+
+.el-select__placeholder.is-transparent {
+  color: var(--text-3);
+}
+
+.el-select__selected-item {
+  color: var(--text-1);
+}
+
+.el-select__caret {
+  color: var(--text-3);
+}
+
+.el-select__popper.el-popper {
+  padding: 4px;
+  border-radius: var(--radius-sm);
+  border-color: var(--border);
+  background: var(--surface);
+  box-shadow: var(--shadow-md);
+}
+
+.el-select__popper .el-select-dropdown__list {
+  padding: 0;
+}
+
+.el-select-dropdown__item {
+  height: 34px;
+  margin: 0;
+  padding: 0 10px;
+  border-radius: 4px;
+  font-size: 13.5px;
+  line-height: 34px;
+  color: var(--text-2);
+}
+
+.el-select-dropdown__item.is-hovering {
+  background: var(--surface-3);
+  color: var(--text-1);
+}
+
+.el-select-dropdown__item.is-selected {
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-weight: 500;
+}
+
+.el-popper.is-light {
+  border-color: var(--border);
+}
+
+.el-popper.is-light .el-popper__arrow::before {
+  border-color: var(--border);
+  background: var(--surface);
+}
+
+/* ---------- 分段单选（状态选择） ---------- */
+.el-radio-group.aura-radio-group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.aura-radio-group .el-radio-button__inner {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 36px;
+  padding: 0 16px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm) !important;
+  box-shadow: none !important;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--text-2);
+  background: var(--surface);
+  transition: color 0.16s ease, border-color 0.16s ease, background-color 0.16s ease;
+}
+
+.aura-radio-group .el-radio-button:first-child .el-radio-button__inner {
+  border-left: 1px solid var(--border-strong);
+}
+
+.aura-radio-group .el-radio-button__inner:hover {
+  color: var(--text-1);
+}
+
+.aura-radio-group .el-radio-button__original-radio:checked + .el-radio-button__inner {
+  color: var(--primary);
+  border-color: var(--primary);
+  background: var(--primary-soft);
+  box-shadow: none !important;
+}
+
+.aura-radio-group .el-radio-button.is-disabled .el-radio-button__inner {
+  color: var(--text-3);
+  background: var(--surface-3);
+}
+
+/* ---------- 复选框 ---------- */
+.el-checkbox {
+  --el-checkbox-font-size: 13px;
+  --el-checkbox-text-color: var(--text-2);
+  --el-checkbox-input-border-color-hover: var(--primary);
+  height: 26px;
+  margin-right: 0;
+}
+
+.el-checkbox__label {
+  padding-left: 6px;
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+.el-checkbox.is-checked .el-checkbox__label {
+  color: var(--text-1);
+}
+
+/* ---------- 通用微调 ---------- */
+.el-popper {
+  font-family: var(--font-sans);
+}
+
+.el-button {
+  height: 36px;
+  padding: 0 15px;
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.el-button + .el-button {
+  margin-left: 8px;
+}
+
+/* 列表按钮间距由工具栏和行操作容器控制。 */
+.el-button:is(.tool-btn, .row-act, .tool-more__item, .row-menu__item) {
+  margin-left: 0;
+}
+
+.filter-bar .el-button,
+.dict-data-toolbar .el-button,
+.modal-foot .el-button,
+.el-button.tool-btn {
+  margin-left: 0;
+  height: 32px;
+  padding: 0 12px;
+  font-size: 13px;
+}
+
+.el-button.tool-btn .tool-more__arrow {
+  margin-left: 4px;
+}
+
+.el-button.row-act {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  font-size: 14px;
+}
+
+.el-button.row-act.el-button--default {
+  --el-button-bg-color: var(--surface-3);
+  --el-button-text-color: var(--text-2);
+}
+
+.el-button.row-act.is-disabled {
+  color: var(--text-3);
+  background: var(--surface-3);
+  opacity: 0.55;
+}
+
+.el-button:is(.row-menu__item, .tool-more__item) {
+  justify-content: flex-start;
+  width: 100%;
+  height: 30px;
+  padding: 0 10px;
+  font-size: 13px;
+  border-radius: var(--radius-xs);
+}
+
+@media (max-width: 640px) {
+  .el-overlay-dialog {
+    padding: 12px;
+  }
+
+  .el-dialog.aura-dialog {
+    width: calc(100vw - 24px) !important;
+    max-height: calc(100vh - 24px);
+  }
+
+  .el-dialog.aura-dialog .el-dialog__body {
+    padding: 0 16px 16px;
+  }
+}
+
+/* Aura 描述列表（DetailList 内部封装 el-descriptions） */
+.detail-list.el-descriptions {
+  --el-descriptions-table-border: 1px solid var(--border-soft);
+  --el-descriptions-item-bordered-label-background: var(--surface-2);
+  font-size: 13.5px;
+  color: var(--text-1);
+}
+
+.detail-list .el-descriptions__body {
+  background: transparent;
+}
+
+.detail-list .el-descriptions__body .el-descriptions__table .el-descriptions__cell {
+  padding: 8px 12px;
+  border-color: var(--border-soft);
+  font-size: 13.5px;
+  line-height: 1.65;
+  word-break: break-all;
+}
+
+.detail-list .el-descriptions__label {
+  font-weight: 400;
+  color: var(--text-3);
+}
+
+.detail-list .el-descriptions__label.el-descriptions__cell.is-bordered-label {
+  width: 96px;
+  padding: 8px 12px;
+  white-space: nowrap;
+  background: var(--surface-2);
+}
+
+.detail-list .el-descriptions__content {
+  color: var(--text-1);
+}
+
+/* Aura 表格 */
+.el-table.aura-table {
+  --el-table-bg-color: var(--surface);
+  --el-table-tr-bg-color: var(--surface);
+  --el-table-header-bg-color: var(--surface-2);
+  --el-table-header-text-color: var(--text-2);
+  --el-table-text-color: var(--text-2);
+  --el-table-border-color: var(--border-soft);
+  --el-table-row-hover-bg-color: var(--surface-hover);
+  --el-table-current-row-bg-color: var(--primary-softer);
+}
+
+.aura-table.el-table td.el-table__cell {
+  padding-block: 8px;
+}
+
+.aura-table.el-table td.el-table-column--selection .el-checkbox {
+  height: 28px;
+}
+
+.aura-table.el-table th.el-table__cell {
+  height: 46px;
+  padding-block: 0;
+  border-bottom-color: var(--border);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.aura-table.el-table th.el-table__cell .cell {
+  padding-right: 8px;
+  line-height: 20px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.aura-table.el-table .el-table__row:has(.el-checkbox.is-checked) {
+  --el-table-tr-bg-color: var(--primary-softer);
+}
+
+.aura-table.el-table .el-table__empty-text {
+  line-height: normal;
+  width: 100%;
+}
+
+.aura-table.is-clickable .el-table__row { cursor: pointer; }
+
+.el-popper.aura-table-tooltip {
+  max-width: min(480px, 80vw);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

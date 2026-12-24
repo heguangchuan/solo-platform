@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { PrimitiveProps } from "reka-ui"
+import { useAttrs } from "vue"
 import type { HTMLAttributes } from "vue"
 import type { ButtonVariants } from "."
 import { IconLoader2 } from "@tabler/icons-vue"

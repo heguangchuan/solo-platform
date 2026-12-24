@@ -1,4 +1,4 @@
-import { ref } from 'vue'
+import { ElMessageBox } from 'element-plus'
 
 export interface ConfirmOptions {
   title: string
@@ -8,24 +8,14 @@ export interface ConfirmOptions {
   danger?: boolean
 }
 
-interface ConfirmState extends ConfirmOptions {
-  visible: boolean
-  resolve?: (value: boolean) => void
-}
-
-const state = ref<ConfirmState>({ visible: false, title: '' })
-
-/** 命令式确认弹窗，替代 n-popconfirm */
+/** 命令式确认弹窗：桥接到 Element Plus MessageBox，返回是否确认。 */
 export const confirm = (options: ConfirmOptions): Promise<boolean> => {
-  return new Promise((resolve) => {
-    state.value = { ...options, visible: true, resolve }
+  return ElMessageBox.confirm(options.description || '', options.title, {
+    confirmButtonText: options.confirmText || '确定',
+    cancelButtonText: options.cancelText || '取消',
+    type: options.danger ? 'warning' : 'info',
+    draggable: true,
   })
-}
-
-export const useConfirmState = () => {
-  const settle = (value: boolean) => {
-    state.value.resolve?.(value)
-    state.value.visible = false
-  }
-  return { state, settle }
+    .then(() => true)
+    .catch(() => false)
 }

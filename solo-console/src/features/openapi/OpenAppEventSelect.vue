@@ -1,53 +1,11 @@
-<template>
-  <div class="flex flex-wrap gap-x-4 gap-y-2">
-    <div v-if="loading" class="flex items-center gap-2 text-xs text-muted-foreground">
-      <IconLoader2 class="size-3.5 animate-spin" />
-      加载中…
-    </div>
-
-    <div v-else-if="error" class="flex items-center gap-2 text-xs">
-      <span class="text-destructive">{{ error }}</span>
-      <Button variant="ghost" size="sm" class="h-6 px-1.5 text-xs" @click="load">重试</Button>
-    </div>
-
-    <template v-else>
-      <label
-        v-for="event in events"
-        :key="event.code"
-        class="flex cursor-pointer items-center gap-1.5 text-xs"
-      >
-        <Checkbox
-          as="span"
-          :model-value="selectedCodes.includes(event.code)"
-          tabindex="-1"
-          class="pointer-events-none inline-block"
-        />
-        <input
-          type="checkbox"
-          class="sr-only"
-          :checked="selectedCodes.includes(event.code)"
-          @change="toggle(event.code)"
-        />
-        {{ event.name }}
-      </label>
-
-      <span v-if="!events.length" class="text-xs text-muted-foreground">暂无可订阅事件</span>
-    </template>
-  </div>
-</template>
-
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { IconLoader2 } from '@tabler/icons-vue'
-import { Checkbox } from '@/components/ui/checkbox'
-import Button from '@/components/ui/button/Button.vue'
 import { getOpenApiEventListApi } from '@/api/openapi'
 import type { OpenApiEvent } from '@/types/api'
+import BaseIcon from '@/components/aura/BaseIcon.vue'
 
 const props = defineProps<{ modelValue?: string }>()
-const emit = defineEmits<{
-  'update:modelValue': [value: string]
-}>()
+const emit = defineEmits<{ 'update:modelValue': [value: string] }>()
 
 const events = ref<OpenApiEvent[]>([])
 const loading = ref(false)
@@ -60,7 +18,7 @@ const selectedCodes = computed(() =>
     .filter(Boolean),
 )
 
-const load = async () => {
+async function load() {
   loading.value = true
   error.value = ''
   try {
@@ -74,10 +32,70 @@ const load = async () => {
 
 onMounted(load)
 
-const toggle = (code: string) => {
+function toggle(code: string) {
   const next = selectedCodes.value.includes(code)
     ? selectedCodes.value.filter((item) => item !== code)
     : [...selectedCodes.value, code]
   emit('update:modelValue', next.join(','))
 }
 </script>
+
+<template>
+  <div class="event-select">
+    <span v-if="loading" class="event-select__hint">正在加载事件目录…</span>
+    <span v-else-if="error" class="event-select__error">
+      {{ error }}
+      <button type="button" class="event-select__retry" @click="load">
+        <BaseIcon name="refresh" :size="13" />
+        重试
+      </button>
+    </span>
+    <template v-else>
+      <el-checkbox
+        v-for="event in events"
+        :key="event.code"
+        :model-value="selectedCodes.includes(event.code)"
+        :title="event.description || event.name"
+        @change="toggle(event.code)"
+      >
+        {{ event.name }}
+      </el-checkbox>
+      <span v-if="!events.length" class="event-select__hint">暂无可订阅事件</span>
+    </template>
+  </div>
+</template>
+
+<style scoped>
+.event-select {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  min-height: 32px;
+}
+
+.event-select__hint {
+  font-size: 12.5px;
+  color: var(--text-3);
+}
+
+.event-select__error {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--danger);
+}
+
+.event-select__retry {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--primary);
+  font-size: 12.5px;
+  cursor: pointer;
+  background: none;
+  border: 0;
+  padding: 0;
+}
+</style>

@@ -5,11 +5,18 @@
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Solo Console</title>
+    <meta name="theme-color" content="#f8f9fb" />
   </head>
   <body>
     <div id="app"></div>
     <!-- jessibuca 播放器（WS-FLV / HTTP-FLV）：通过全局 window.Jessibuca 暴露 -->
     <script type="text/javascript" src="/static/js/jessibuca/jessibuca.js"></script>
+    <script>
+      try {
+        const prefs = JSON.parse(localStorage.getItem('aura-admin-prefs') || '{}')
+        if (prefs.theme === 'dark') document.documentElement.classList.add('dark')
+      } catch {}
+    </script>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
