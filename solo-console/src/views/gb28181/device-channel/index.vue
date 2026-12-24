@@ -445,6 +445,7 @@ onMounted(() => {
           v-if="modalOpen"
           :channel="selected ?? undefined"
           :creating="creating"
+          hide-header
           @close="modalOpen = false"
           @saved="onSaved"
           @created="onCreated"
@@ -480,11 +481,5 @@ onMounted(() => {
   color: var(--text-2);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
-}
-
-/* 隐藏旧检视器自带头部，统一使用 BaseModal 标题栏 */
-.legacy-inspector > :first-child,
-.legacy-inspector > :nth-child(2) {
-  display: none;
 }
 </style>

@@ -1,26 +1,28 @@
 <template>
   <div class="flex h-full flex-col">
-    <!-- 头部 -->
-    <div class="flex items-center gap-3">
-      <div
-        class="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-primary/10 text-primary"
-      >
-        <IconVideo class="h-5 w-5" />
-      </div>
-      <div class="min-w-0 flex-1">
-        <div class="truncate text-base font-semibold">
-          {{ creating ? '新增通道' : channelName }}
+    <!-- 头部（由外层 BaseModal 提供标题栏时隐藏） -->
+    <template v-if="!hideHeader">
+      <div class="flex items-center gap-3">
+        <div
+          class="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-primary/10 text-primary"
+        >
+          <IconVideo class="h-5 w-5" />
         </div>
-        <div v-if="creating" class="text-xs text-muted-foreground">
-          手动录入国标通道或分组
+        <div class="min-w-0 flex-1">
+          <div class="truncate text-base font-semibold">
+            {{ creating ? '新增通道' : channelName }}
+          </div>
+          <div v-if="creating" class="text-xs text-muted-foreground">
+            手动录入国标通道或分组
+          </div>
         </div>
+        <Button variant="ghost" size="icon-sm" @click="emit('close')">
+          <IconX class="h-4 w-4" />
+        </Button>
       </div>
-      <Button variant="ghost" size="icon-sm" @click="emit('close')">
-        <IconX class="h-4 w-4" />
-      </Button>
-    </div>
 
-    <div class="my-4 h-px bg-border" />
+      <div class="my-4 h-px bg-border" />
+    </template>
 
     <!-- 通道信息 -->
     <section>
@@ -387,6 +389,7 @@ import type { GbDeviceChannel, GbPlayResult } from '@/types/api'
 const props = defineProps<{
   channel?: GbDeviceChannel
   creating?: boolean
+  hideHeader?: boolean
 }>()
 const emit = defineEmits<{
   close: []
