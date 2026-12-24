@@ -281,13 +281,35 @@ cd solo && mvn spring-boot:run
 
 > 另需保证 ZLM 所在机器安装了 ffmpeg（示例中 `[ffmpeg].bin=/usr/bin/ffmpeg`，Linux 路径；Windows 请改为实际路径）。
 
-### 4. 启动前端
+### 4. 启动前端（两种方式，并存）
+
+**方式一：一体化打包（单 jar，推荐部署用）**
+
+前端构建已通过 `frontend-maven-plugin` 集成进 Maven 打包流程，产物打进 jar 的 `classpath:/static`，部署只需要一个 jar：
+
+```bash
+cd solo && mvn package -DskipTests
+```
+
+启动后直接访问后端端口即为控制台（以 local 为例 `http://localhost:8080`），无需单独部署前端。首次打包会自动下载 Node 22（走 npmmirror 镜像）并执行 `npm install + npm run build`；只想打后端时追加 `-Dfrontend.skip=true`。
+
+Windows cmd 下建议先切 UTF-8 再启动，避免日志中文乱码：
+
+```cmd
+chcp 65001 && java -Dfile.encoding=UTF-8 -Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8 -jar solo\target\solo-0.0.1-SNAPSHOT.jar
+```
+
+后端托管前端时外部目录优先：工作目录附近存在 `solo-console/dist`（含 `index.html`）则直接伺服它，IDE 里跑后端时前端改完 `npm run build` 后刷新页面即可，无需重启；不存在时回落 jar 内产物。也可用 `solo.console-dir` 显式指定构建目录路径。
+
+**方式二：前后端分离开发（热更新）**
 
 ```bash
 cd solo-console && npm install && npm run dev
 ```
 
-访问 `http://127.0.0.1:5173`。`/api` 代理目标位于 `solo-console/vite.config.ts`，当前已指向本机后端 `http://localhost:8080`，本地联调无需额外修改。本地体验账号 `admin / admin123`，首次登录必须修改初始密码；生产环境请使用独立随机密码。
+访问 `http://127.0.0.1:5173`。`/api` 代理目标位于 `solo-console/vite.config.ts`，当前已指向本机后端 `http://localhost:8080`，本地联调无需额外修改。
+
+两种方式并存：日常使用看 `8080`（后端单进程），前端开发调试看 `5173`。本地体验账号 `admin / admin123`，首次登录必须修改初始密码；生产环境请使用独立随机密码。
 
 ### 5. 接入摄像头
 

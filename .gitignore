@@ -56,3 +56,7 @@ logs
 .openidea
 
 /COMMENT_STYLE.md
+
+# frontend-maven-plugin 下载的 Node 与本地会话数据
+solo-console/node/
+.workbuddy/

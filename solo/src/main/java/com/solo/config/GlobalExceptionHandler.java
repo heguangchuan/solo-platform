@@ -3,16 +3,25 @@ package com.solo.config;
 import com.solo.common.Result;
 import com.solo.common.ServiceException;
 import com.solo.system.constant.SystemConstants;
+import jakarta.servlet.http.HttpServletRequest;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
+
+import java.nio.charset.StandardCharsets;
 
 @Slf4j
 @RestControllerAdvice
+@RequiredArgsConstructor
 public class GlobalExceptionHandler {
+
+    private final ConsoleFrontend consoleFrontend;
 
     @ExceptionHandler(ServiceException.class)
     public ResponseEntity<Result<Void>> handleServiceException(ServiceException e) {
@@ -50,6 +59,25 @@ public class GlobalExceptionHandler {
                 .orElse("参数校验失败");
         log.warn("参数校验失败: {}", msg);
         return Result.error(SystemConstants.HTTP_BAD_REQUEST, msg);
+    }
+
+    /**
+     * 静态资源 404：SPA 路由（无扩展名、非 API）回落控制台 index.html，
+     * 保证 history 路由刷新与根路径访问总能出页面；API 与静态资源 404 保持原语义。
+     */
+    @ExceptionHandler(NoResourceFoundException.class)
+    public ResponseEntity<?> handleNoResourceFound(NoResourceFoundException e, HttpServletRequest request) {
+        String path = request.getRequestURI().substring(request.getContextPath().length());
+        boolean spaRoute = !path.contains(".") && !path.startsWith("/api/") && !path.startsWith("/open-api/");
+        byte[] index = spaRoute ? consoleFrontend.indexHtml() : null;
+        if (index != null) {
+            return ResponseEntity.ok()
+                    .contentType(new MediaType(MediaType.TEXT_HTML, StandardCharsets.UTF_8))
+                    .body(index);
+        }
+        log.debug("[静态资源不存在] {}", path);
+        return ResponseEntity.status(SystemConstants.HTTP_NOT_FOUND)
+                .body(Result.error(SystemConstants.HTTP_NOT_FOUND, "资源不存在"));
     }
 
     @ExceptionHandler(Exception.class)
