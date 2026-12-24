@@ -5,6 +5,7 @@ import com.solo.gb28181.response.GbDeviceDetectResponse;
 import com.solo.gb28181.service.GbDeviceService;
 import com.solo.openapi.auth.RequireScope;
 import com.solo.openapi.request.OpenDeviceDetectRequest;
+import com.solo.openapi.response.OpenDeviceChannelsResponse;
 import com.solo.openapi.service.OpenCatalogService;
 import com.solo.openapi.support.OpenApiContextHolder;
 import com.solo.openapi.web.OpenApiResult;
@@ -49,6 +50,15 @@ public class OpenDeviceController {
                                                         HttpServletRequest request) {
         List<Long> deviceIds = catalogService.resolveDeviceIds(req.getDeviceCodes());
         return OpenApiResult.success(deviceService.detectBatch(deviceIds),
+                OpenApiContextHolder.requestId(request));
+    }
+
+    @Operation(summary = "设备下通道状态批量查询", description = "按设备国标编码返回其下全部通道的编码与在线状态，供三方定时对齐通道状态")
+    @RequireScope(value = "channel:status", name = "通道状态查询", group = "通道权限")
+    @GetMapping("/{deviceId}/channels")
+    public OpenApiResult<OpenDeviceChannelsResponse> channels(@PathVariable String deviceId,
+                                                              HttpServletRequest request) {
+        return OpenApiResult.success(catalogService.deviceChannels(deviceId),
                 OpenApiContextHolder.requestId(request));
     }
 }

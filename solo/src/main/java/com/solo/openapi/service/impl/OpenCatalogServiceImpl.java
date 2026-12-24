@@ -9,6 +9,7 @@ import com.solo.gb28181.mapper.GbDeviceMapper;
 import com.solo.gb28181.mapper.GbPlatformShareMapper;
 import com.solo.openapi.constant.OpenApiErrorCode;
 import com.solo.openapi.exception.OpenApiException;
+import com.solo.openapi.response.OpenDeviceChannelsResponse;
 import com.solo.openapi.service.OpenCatalogService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -72,6 +73,30 @@ public class OpenCatalogServiceImpl implements OpenCatalogService {
         // SIP 密码属于内部凭证，不对外返回
         channel.setPassword(null);
         return channel;
+    }
+
+    @Override
+    public OpenDeviceChannelsResponse deviceChannels(String deviceId) {
+        if (!StringUtils.hasText(deviceId)) {
+            throw new OpenApiException(OpenApiErrorCode.PARAM_INVALID, "设备编码不能为空");
+        }
+        if (deviceMapper.selectOne(new LambdaQueryWrapper<GbDevice>()
+                .eq(GbDevice::getDeviceId, deviceId)) == null) {
+            throw new OpenApiException(OpenApiErrorCode.DEVICE_NOT_FOUND, "设备不存在: " + deviceId);
+        }
+        OpenDeviceChannelsResponse response = new OpenDeviceChannelsResponse();
+        response.setDeviceId(deviceId);
+        // 只取编码与状态两个轻量字段；级联设备下通道量可能上万，不返回整实体
+        List<GbDeviceChannel> channels = channelMapper.selectList(new LambdaQueryWrapper<GbDeviceChannel>()
+                .select(GbDeviceChannel::getChannelId, GbDeviceChannel::getStatus)
+                .eq(GbDeviceChannel::getDeviceId, deviceId));
+        for (GbDeviceChannel channel : channels) {
+            if (StringUtils.hasText(channel.getChannelId())) {
+                response.getChannels().add(new OpenDeviceChannelsResponse.Item(
+                        channel.getChannelId(), channel.getStatus()));
+            }
+        }
+        return response;
     }
 
     @Override

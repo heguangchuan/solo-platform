@@ -2,6 +2,7 @@ package com.solo.openapi.service;
 
 import com.solo.gb28181.entity.GbDevice;
 import com.solo.gb28181.entity.GbDeviceChannel;
+import com.solo.openapi.response.OpenDeviceChannelsResponse;
 
 import java.util.Collection;
 import java.util.List;
@@ -19,6 +20,14 @@ public interface OpenCatalogService {
     List<Long> resolveDeviceIds(Collection<String> deviceCodes);
 
     GbDeviceChannel channelDetail(String channelId, String deviceId);
+
+    /**
+     * 按设备国标编码批量返回其下全部通道的编码与在线状态。
+     * 只查 channel_id / status 两个轻量字段，供三方定时全量对齐通道状态。
+     *
+     * @throws com.solo.openapi.exception.OpenApiException 设备不存在（40003）
+     */
+    OpenDeviceChannelsResponse deviceChannels(String deviceId);
 
     /**
      * 按真实通道码或级联推送码定位通道。
