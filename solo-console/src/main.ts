@@ -7,11 +7,12 @@ import 'element-plus/theme-chalk/dark/css-vars.css'
 import App from './App.vue'
 import router from './router'
 import { accessDirective } from './app/permission'
-import './styles/main.css'
 import './styles/aura.css'
 import './styles/aura-element.css'
 import './styles/aura-list.css'
 import './styles/layout.css'
+import './styles/gb-player.css'
+import './styles/gb-playback.css'
 
 const app = createApp(App)
 app.use(createPinia())

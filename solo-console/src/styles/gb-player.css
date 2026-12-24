@@ -1,0 +1,239 @@
+/* 国标播放器专用样式：把 solo 播放器用到的工具类手工整理成普通 CSS，不依赖任何 CSS 框架。
+   类名保持原样，播放器模板无需改动；全部限定在 .gb-player 内，不污染全局。 */
+
+/* 布局与定位 */
+.gb-player {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #000;
+}
+.gb-player .flex { display: flex; }
+.gb-player .grid { display: grid; }
+.gb-player .hidden { display: none; }
+.gb-player .flex-col { flex-direction: column; }
+.gb-player .flex-1 { flex: 1 1 0%; }
+.gb-player .shrink-0 { flex-shrink: 0; }
+.gb-player .items-center { align-items: center; }
+.gb-player .justify-between { justify-content: space-between; }
+.gb-player .justify-end { justify-content: flex-end; }
+.gb-player .place-items-center { place-items: center; }
+.gb-player .grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.gb-player .relative { position: relative; }
+.gb-player .absolute { position: absolute; }
+.gb-player .inset-0 { inset: 0; }
+.gb-player .inset-x-0 { left: 0; right: 0; }
+.gb-player .top-0\.5 { top: 2px; }
+.gb-player .top-3 { top: 12px; }
+.gb-player .top-10 { top: 40px; }
+.gb-player .bottom-0 { bottom: 0; }
+.gb-player .bottom-full { bottom: 100%; }
+.gb-player .left-0 { left: 0; }
+.gb-player .left-1\/2 { left: 50%; }
+.gb-player .-translate-x-1\/2 { transform: translateX(-50%); }
+.gb-player .left-3 { left: 12px; }
+.gb-player .left-\[260px\] { left: 260px; }
+.gb-player .right-3 { right: 12px; }
+.gb-player .z-10 { z-index: 10; }
+
+/* 尺寸 */
+.gb-player .w-2\.5 { width: 10px; }
+.gb-player .w-3 { width: 12px; }
+.gb-player .w-3\.5 { width: 14px; }
+.gb-player .w-4 { width: 16px; }
+.gb-player .w-5 { width: 20px; }
+.gb-player .w-6 { width: 24px; }
+.gb-player .w-7 { width: 28px; }
+.gb-player .w-8 { width: 32px; }
+.gb-player .w-14 { width: 56px; }
+.gb-player .w-16 { width: 64px; }
+.gb-player .w-\[260px\] { width: 260px; }
+.gb-player .w-full { width: 100%; }
+.gb-player .w-px { width: 1px; }
+.gb-player .h-1\.5 { height: 6px; }
+.gb-player .h-2\.5 { height: 10px; }
+.gb-player .h-3 { height: 12px; }
+.gb-player .h-3\.5 { height: 14px; }
+.gb-player .h-4 { height: 16px; }
+.gb-player .h-5 { height: 20px; }
+.gb-player .h-6 { height: 24px; }
+.gb-player .h-7 { height: 28px; }
+.gb-player .h-8 { height: 32px; }
+.gb-player .h-9 { height: 36px; }
+.gb-player .h-full { height: 100%; }
+.gb-player .h-px { height: 1px; }
+.gb-player .min-w-0 { min-width: 0; }
+.gb-player .min-w-\[110px\] { min-width: 110px; }
+.gb-player .min-w-\[150px\] { min-width: 150px; }
+.gb-player .max-h-28 { max-height: 112px; }
+.gb-player .max-h-32 { max-height: 128px; }
+.gb-player .max-h-60 { max-height: 240px; }
+.gb-player .max-h-\[72vh\] { max-height: 72vh; }
+
+/* 间距 */
+.gb-player .gap-0 { gap: 0; }
+.gb-player .gap-0\.5 { gap: 2px; }
+.gb-player .gap-1 { gap: 4px; }
+.gb-player .gap-1\.5 { gap: 6px; }
+.gb-player .gap-2 { gap: 8px; }
+.gb-player .gap-4 { gap: 16px; }
+.gb-player .gap-6 { gap: 24px; }
+.gb-player .space-y-1 > * + * { margin-top: 4px; }
+.gb-player .space-y-2 > * + * { margin-top: 8px; }
+.gb-player .p-1 { padding: 4px; }
+.gb-player .p-2 { padding: 8px; }
+.gb-player .p-3 { padding: 12px; }
+.gb-player .px-1 { padding-left: 4px; padding-right: 4px; }
+.gb-player .px-1\.5 { padding-left: 6px; padding-right: 6px; }
+.gb-player .px-2 { padding-left: 8px; padding-right: 8px; }
+.gb-player .px-2\.5 { padding-left: 10px; padding-right: 10px; }
+.gb-player .px-3 { padding-left: 12px; padding-right: 12px; }
+.gb-player .py-px { padding-top: 1px; padding-bottom: 1px; }
+.gb-player .py-0\.5 { padding-top: 2px; padding-bottom: 2px; }
+.gb-player .py-1 { padding-top: 4px; padding-bottom: 4px; }
+.gb-player .py-2 { padding-top: 8px; padding-bottom: 8px; }
+.gb-player .py-3 { padding-top: 12px; padding-bottom: 12px; }
+.gb-player .pt-0\.5 { padding-top: 2px; }
+.gb-player .pt-2 { padding-top: 8px; }
+.gb-player .pb-2 { padding-bottom: 8px; }
+.gb-player .pr-0\.5 { padding-right: 2px; }
+.gb-player .mx-1 { margin-left: 4px; margin-right: 4px; }
+.gb-player .my-2 { margin-top: 8px; margin-bottom: 8px; }
+.gb-player .mt-1\.5 { margin-top: 6px; }
+.gb-player .mt-2 { margin-top: 8px; }
+.gb-player .mb-1\.5 { margin-bottom: 6px; }
+.gb-player .mb-2 { margin-bottom: 8px; }
+
+/* 边框与圆角 */
+.gb-player .border { border-width: 1px; border-style: solid; }
+.gb-player .border-t { border-top-width: 1px; border-top-style: solid; }
+.gb-player .border-b { border-bottom-width: 1px; border-bottom-style: solid; }
+.gb-player .border-white\/10 { border-color: rgb(255 255 255 / 10%); }
+.gb-player .border-white\/25 { border-color: rgb(255 255 255 / 25%); }
+.gb-player .border-white\/30 { border-color: rgb(255 255 255 / 30%); }
+.gb-player .border-white\/60 { border-color: rgb(255 255 255 / 60%); }
+.gb-player .border-sky-400\/90 { border-color: rgb(56 189 248 / 90%); }
+.gb-player .rounded { border-radius: 4px; }
+.gb-player .rounded-md { border-radius: 6px; }
+.gb-player .rounded-full { border-radius: 9999px; }
+.gb-player .rounded-\[3px\] { border-radius: 3px; }
+
+/* 背景 */
+.gb-player .bg-black { background-color: #000; }
+.gb-player .bg-black\/30 { background-color: rgb(0 0 0 / 30%); }
+.gb-player .bg-black\/40 { background-color: rgb(0 0 0 / 40%); }
+.gb-player .bg-black\/65 { background-color: rgb(0 0 0 / 65%); }
+.gb-player .bg-white { background-color: #fff; }
+.gb-player .bg-white\/5 { background-color: rgb(255 255 255 / 5%); }
+.gb-player .bg-white\/10 { background-color: rgb(255 255 255 / 10%); }
+.gb-player .bg-white\/15 { background-color: rgb(255 255 255 / 15%); }
+.gb-player .bg-white\/20 { background-color: rgb(255 255 255 / 20%); }
+.gb-player .bg-white\/25 { background-color: rgb(255 255 255 / 25%); }
+.gb-player .bg-white\/30 { background-color: rgb(255 255 255 / 30%); }
+.gb-player .bg-white\/40 { background-color: rgb(255 255 255 / 40%); }
+.gb-player .bg-transparent { background-color: transparent; }
+.gb-player .bg-neutral-900 { background-color: #171717; }
+.gb-player .bg-neutral-900\/95 { background-color: rgb(23 23 23 / 95%); }
+.gb-player .bg-red-500\/20 { background-color: rgb(239 68 68 / 20%); }
+.gb-player .bg-emerald-500\/20 { background-color: rgb(16 185 129 / 20%); }
+.gb-player .bg-sky-400\/20 { background-color: rgb(56 189 248 / 20%); }
+.gb-player .bg-sky-500 { background-color: #0ea5e9; }
+.gb-player .bg-sky-500\/30 { background-color: rgb(14 165 233 / 30%); }
+.gb-player .bg-sky-500\/40 { background-color: rgb(14 165 233 / 40%); }
+.gb-player .bg-sky-500\/70 { background-color: rgb(14 165 233 / 70%); }
+.gb-player .bg-gradient-to-t.from-black\/80.to-transparent {
+  background-image: linear-gradient(to top, rgb(0 0 0 / 80%), transparent);
+}
+
+/* 文字 */
+.gb-player .text-white { color: #fff; }
+.gb-player .text-white\/25 { color: rgb(255 255 255 / 25%); }
+.gb-player .text-white\/30 { color: rgb(255 255 255 / 30%); }
+.gb-player .text-white\/40 { color: rgb(255 255 255 / 40%); }
+.gb-player .text-white\/50 { color: rgb(255 255 255 / 50%); }
+.gb-player .text-white\/60 { color: rgb(255 255 255 / 60%); }
+.gb-player .text-white\/70 { color: rgb(255 255 255 / 70%); }
+.gb-player .text-white\/80 { color: rgb(255 255 255 / 80%); }
+.gb-player .text-white\/90 { color: rgb(255 255 255 / 90%); }
+.gb-player .text-red-400 { color: #f87171; }
+.gb-player .text-red-500 { color: #ef4444; }
+.gb-player .text-emerald-400 { color: #34d399; }
+.gb-player .text-sky-200 { color: #bae6fd; }
+.gb-player .text-xs { font-size: 12px; line-height: 16px; }
+.gb-player .text-sm { font-size: 14px; line-height: 20px; }
+.gb-player .text-\[9px\] { font-size: 9px; }
+.gb-player .text-\[10px\] { font-size: 10px; }
+.gb-player .text-\[11px\] { font-size: 11px; }
+.gb-player .font-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+.gb-player .font-medium { font-weight: 500; }
+.gb-player .tabular-nums { font-variant-numeric: tabular-nums; }
+.gb-player .text-center { text-align: center; }
+.gb-player .text-right { text-align: right; }
+.gb-player .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gb-player .whitespace-nowrap { white-space: nowrap; }
+
+/* 透明度、交互与动效 */
+.gb-player .opacity-0 { opacity: 0; }
+.gb-player .opacity-30 { opacity: 0.3; }
+.gb-player .opacity-40 { opacity: 0.4; }
+.gb-player .opacity-100 { opacity: 1; }
+.gb-player .cursor-pointer { cursor: pointer; }
+.gb-player .cursor-not-allowed { cursor: not-allowed; }
+.gb-player .cursor-grab { cursor: grab; }
+.gb-player .cursor-grabbing { cursor: grabbing; }
+.gb-player .cursor-crosshair { cursor: crosshair; }
+.gb-player .select-none { user-select: none; }
+.gb-player .pointer-events-none { pointer-events: none; }
+.gb-player .overflow-hidden { overflow: hidden; }
+.gb-player .overflow-y-auto { overflow-y: auto; }
+.gb-player .outline-none { outline: 2px solid transparent; outline-offset: 2px; }
+.gb-player .appearance-none { appearance: none; }
+.gb-player .backdrop-blur-sm { backdrop-filter: blur(4px); }
+.gb-player .shadow-xl { box-shadow: 0 20px 25px -5px rgb(0 0 0 / 10%), 0 8px 10px -6px rgb(0 0 0 / 10%); }
+.gb-player .origin-top-left { transform-origin: top left; }
+.gb-player .translate-x-0\.5 { transform: translateX(2px); }
+.gb-player .translate-x-4 { transform: translateX(16px); }
+.gb-player .transition-colors {
+  transition-property: color, background-color, border-color, fill, stroke;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  transition-duration: 150ms;
+}
+.gb-player .transition-opacity {
+  transition-property: opacity;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  transition-duration: 150ms;
+}
+.gb-player .transition-transform {
+  transition-property: transform;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  transition-duration: 150ms;
+}
+.gb-player .duration-200 { transition-duration: 200ms; }
+
+@keyframes gb-spin { to { transform: rotate(360deg); } }
+.gb-player .animate-spin { animation: gb-spin 1s linear infinite; }
+@keyframes gb-pulse { 50% { opacity: 0.5; } }
+.gb-player .animate-pulse { animation: gb-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
+
+/* 状态变体 */
+.gb-player .hover\:bg-transparent:hover { background-color: transparent; }
+.gb-player .hover\:bg-white\/10:hover { background-color: rgb(255 255 255 / 10%); }
+.gb-player .hover\:bg-white\/20:hover { background-color: rgb(255 255 255 / 20%); }
+.gb-player .hover\:bg-white\/25:hover { background-color: rgb(255 255 255 / 25%); }
+.gb-player .hover\:bg-sky-500:hover { background-color: #0ea5e9; }
+.gb-player .hover\:bg-sky-500\/40:hover { background-color: rgb(14 165 233 / 40%); }
+.gb-player .hover\:bg-red-500\/20:hover { background-color: rgb(239 68 68 / 20%); }
+.gb-player .hover\:bg-emerald-500\/20:hover { background-color: rgb(16 185 129 / 20%); }
+.gb-player .hover\:text-white:hover { color: #fff; }
+.gb-player .hover\:text-white\/60:hover { color: rgb(255 255 255 / 60%); }
+.gb-player .hover\:text-white\/80:hover { color: rgb(255 255 255 / 80%); }
+.gb-player .hover\:text-red-400:hover { color: #f87171; }
+.gb-player .hover\:text-emerald-400:hover { color: #34d399; }
+.gb-player .hover\:opacity-100:hover { opacity: 1; }
+.gb-player .active\:bg-white\/30:active { background-color: rgb(255 255 255 / 30%); }
+.gb-player .focus\:border-white\/30:focus { border-color: rgb(255 255 255 / 30%); }
+.gb-player .disabled\:opacity-30:disabled { opacity: 0.3; }
+.gb-player .disabled\:opacity-40:disabled { opacity: 0.4; }
+.gb-player .disabled\:pointer-events-none:disabled { pointer-events: none; }
+.gb-player .group:hover .group-hover\:opacity-100 { opacity: 1; }

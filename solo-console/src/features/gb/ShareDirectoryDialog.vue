@@ -1,14 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import {
-  IconSearch,
-  IconX,
-  IconLoader2,
-} from '@tabler/icons-vue'
-import { Eraser, Plus, Send, Trash2 } from 'lucide-vue-next'
-import Button from '@/components/ui/button/Button.vue'
-import Checkbox from '@/components/ui/checkbox/Checkbox.vue'
-import Input from '@/components/ui/input/Input.vue'
+import BaseIcon from '@/components/aura/BaseIcon.vue'
+import ConfirmDialog from '@/components/aura/ConfirmDialog.vue'
 import GroupTreeNode from './GroupTreeNode.vue'
 import {
   getParentPlatformShareGroupTreeApi,
@@ -23,8 +16,26 @@ import {
   clearAllSharesByPlatformApi,
   pushCatalogApi,
 } from '@/api/gb28181'
-import { confirm } from '@/lib/confirm'
-import { toast } from '@/lib/toast'
+import { useToastStore } from '@/stores/toast'
+
+const toast = useToastStore()
+const confirmAction = ref<{
+  title: string
+  message: string
+  confirmText: string
+  run: () => Promise<void>
+} | null>(null)
+
+function askConfirm(title: string, message: string, confirmText: string, run: () => Promise<void>) {
+  confirmAction.value = { title, message, confirmText, run }
+}
+
+async function onConfirmAction() {
+  const action = confirmAction.value
+  if (!action) return
+  await action.run()
+  confirmAction.value = null
+}
 import type {
   GbDeviceChannel,
   GbPlatformGroup,
@@ -33,10 +44,8 @@ import type {
 
 const props = defineProps<{
   platformId: string
-  platformName: string
 }>()
 
-const emit = defineEmits<{ close: [] }>()
 
 /* ---------------- 分组树 ---------------- */
 const tree = ref<GbPlatformGroup[]>([])
@@ -123,34 +132,24 @@ const onSubmitGroup = async () => {
   }
 }
 
-const onDeleteGroup = async (node: GbPlatformGroup) => {
-  const ok = await confirm({
-    title: `确定删除分组 “${node.name}” 吗？`,
-    description: '不影响已挂载的通道记录。',
-    confirmText: '删除',
-    danger: true,
+const onDeleteGroup = (node: GbPlatformGroup) => {
+  askConfirm(`确定删除分组 “${node.name}” 吗？`, '不影响已挂载的通道记录。', '删除', async () => {
+    await deletePlatformGroupApi(props.platformId, node.id)
+    toast.success('删除成功')
+    if (selectedGroupId.value === node.id) selectedGroupId.value = ''
+    await loadTree()
   })
-  if (!ok) return
-  await deletePlatformGroupApi(props.platformId, node.id)
-  toast.success('删除成功')
-  if (selectedGroupId.value === node.id) selectedGroupId.value = ''
-  await loadTree()
 }
 
-const onClearGroup = async (node: GbPlatformGroup) => {
-  const ok = await confirm({
-    title: `确定清空分组 “${node.name}” 的挂载吗？`,
-    description: '该分组下所有通道将被卸载。',
-    confirmText: '清空',
-    danger: true,
+const onClearGroup = (node: GbPlatformGroup) => {
+  askConfirm(`确定清空分组 “${node.name}” 的挂载吗？`, '该分组下所有通道将被卸载。', '清空', async () => {
+    const res = await clearSharesApi(props.platformId, node.id)
+    toast.success(`已清空 ${res.data.cleared} 条`)
+    if (selectedGroupId.value === node.id) {
+      shared.value = []
+      sharedTotal.value = 0
+    }
   })
-  if (!ok) return
-  const res = await clearSharesApi(props.platformId, node.id)
-  toast.success(`已清空 ${res.data.cleared} 条`)
-  if (selectedGroupId.value === node.id) {
-    shared.value = []
-    sharedTotal.value = 0
-  }
 }
 
 /* ---------------- 已挂载列表 ---------------- */
@@ -212,42 +211,31 @@ const toggleOne = (id: string, checked: boolean) => {
   selectedIds.value = next
 }
 
-const onUnmountSelected = async () => {
+const onUnmountSelected = () => {
   if (selectedIds.value.size === 0) {
     toast.warning('请先勾选要卸载的通道')
     return
   }
-  const ok = await confirm({
-    title: `确定卸载选中的 ${selectedIds.value.size} 个通道吗？`,
-    description: '不影响通道本身。',
-    confirmText: '卸载',
-    danger: true,
+  const ids = new Set(selectedIds.value)
+  askConfirm(`确定卸载选中的 ${ids.size} 个通道吗？`, '不影响通道本身。', '卸载', async () => {
+    await Promise.all(
+      [...ids].map((id) => removeShareApi(props.platformId, selectedGroupId.value, id)),
+    )
+    toast.success('卸载成功')
+    shared.value = shared.value.filter((x) => !ids.has(x.id))
+    sharedTotal.value = Math.max(0, sharedTotal.value - ids.size)
+    selectedIds.value = new Set()
   })
-  if (!ok) return
-  await Promise.all(
-    [...selectedIds.value].map((id) =>
-      removeShareApi(props.platformId, selectedGroupId.value, id),
-    ),
-  )
-  toast.success('卸载成功')
-  shared.value = shared.value.filter((x) => !selectedIds.value.has(x.id))
-  sharedTotal.value = Math.max(0, sharedTotal.value - selectedIds.value.size)
-  selectedIds.value = new Set()
 }
 
-const onClearAll = async () => {
-  const ok = await confirm({
-    title: '确定清空该平台的全部挂载吗？',
-    description: '所有分组下的通道都将被卸载。',
-    confirmText: '全部清空',
-    danger: true,
+const onClearAll = () => {
+  askConfirm('确定清空该平台的全部挂载吗？', '所有分组下的通道都将被卸载。', '全部清空', async () => {
+    const res = await clearAllSharesByPlatformApi(props.platformId)
+    toast.success(`已清空 ${res.data.cleared} 条`)
+    shared.value = []
+    sharedTotal.value = 0
+    selectedIds.value = new Set()
   })
-  if (!ok) return
-  const res = await clearAllSharesByPlatformApi(props.platformId)
-  toast.success(`已清空 ${res.data.cleared} 条`)
-  shared.value = []
-  sharedTotal.value = 0
-  selectedIds.value = new Set()
 }
 
 const onPushCatalog = async () => {
@@ -373,70 +361,30 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="flex h-full flex-col">
-    <!-- 头部 -->
-    <div class="flex items-center gap-3">
-      <div class="min-w-0 flex-1">
-        <div class="truncate text-base font-semibold">推送目录 · {{ platformName }}</div>
-        <div class="text-xs text-muted-foreground">
-          维护向上级平台推送的目录分组与通道
-        </div>
-      </div>
-      <Button variant="ghost" size="icon-sm" @click="emit('close')">
-        <IconX class="size-4" />
-      </Button>
-    </div>
-
-    <div class="my-4 h-px bg-border" />
-
+  <div class="share-dialog">
     <!-- 左右分栏 -->
-    <div class="flex min-h-0 flex-1 gap-3">
+    <div class="share-dialog__body">
       <!-- 左：分组树 -->
-      <div class="flex w-80 shrink-0 flex-col overflow-hidden rounded-lg border border-border">
-        <!-- inline 分组表单 -->
-        <div v-if="groupFormOpen" class="space-y-2 border-b border-border p-2">
-          <Input
-            v-model="groupForm.name"
-            maxlength="64"
-            placeholder="分组名称"
-            class="h-7 text-xs"
-          />
-          <Input
-            v-model="groupForm.code"
-            maxlength="20"
-            placeholder="分组编码（20位）"
-            class="h-7 font-mono text-xs"
-          />
-          <p v-if="groupErrors.name" class="text-[11px] text-destructive">
-            {{ groupErrors.name }}
-          </p>
-          <p v-if="groupErrors.code" class="text-[11px] text-destructive">
-            {{ groupErrors.code }}
-          </p>
-          <div class="flex justify-end gap-1">
-            <Button variant="ghost" size="sm" class="h-7 text-xs" @click="groupFormOpen = false">
-              取消
-            </Button>
-            <Button size="sm" class="h-7 text-xs" :disabled="groupSaving" @click="onSubmitGroup">
-              确定
-            </Button>
+      <div class="share-tree">
+        <div v-if="groupFormOpen" class="share-tree__form">
+          <el-input v-model="groupForm.name" maxlength="64" placeholder="分组名称" size="small" />
+          <el-input v-model="groupForm.code" maxlength="20" placeholder="分组编码（20位）" size="small" />
+          <p v-if="groupErrors.name" class="share-err">{{ groupErrors.name }}</p>
+          <p v-if="groupErrors.code" class="share-err">{{ groupErrors.code }}</p>
+          <div class="share-tree__form-actions">
+            <el-button size="small" @click="groupFormOpen = false">取消</el-button>
+            <el-button type="primary" size="small" :loading="groupSaving" @click="onSubmitGroup">确定</el-button>
           </div>
         </div>
 
-        <div class="flex h-9 shrink-0 items-center gap-1 border-b border-border px-2">
-          <span class="text-xs font-medium">推送分组</span>
-          <div class="flex-1" />
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            title="新建顶级分组"
-            @click="onCreateGroup('0')"
-          >
-            <Plus class="size-3.5" />
-          </Button>
+        <div class="share-tree__bar">
+          <span class="share-tree__bar-title">推送分组</span>
+          <el-button text title="新建顶级分组" @click="onCreateGroup('0')">
+            <template #icon><BaseIcon name="plus" :size="15" /></template>
+          </el-button>
         </div>
 
-        <div class="min-h-0 flex-1 overflow-y-auto p-1.5">
+        <div class="share-tree__list">
           <GroupTreeNode
             v-for="node in tree"
             :key="node.id"
@@ -450,170 +398,299 @@ onBeforeUnmount(() => {
             @delete="onDeleteGroup"
             @clear="onClearGroup"
           />
-          <div v-if="!tree.length" class="grid place-items-center py-10 text-xs text-muted-foreground">
-            暂无分组，点右上角新建
-          </div>
+          <div v-if="!tree.length" class="share-empty">暂无分组，点右上角新建</div>
         </div>
       </div>
 
       <!-- 右：通道列表 -->
-      <div class="relative flex min-w-0 flex-1 flex-col overflow-hidden rounded-lg border border-border">
-        <div class="flex h-9 shrink-0 items-center gap-2 border-b border-border px-2">
+      <div class="share-channels">
+        <div class="share-channels__bar">
           <template v-if="selectedGroupId">
-            <IconSearch class="size-3.5 text-muted-foreground" />
-            <input
-              v-model="keyword"
-              class="h-6 w-48 rounded bg-transparent px-1.5 text-xs outline-none focus:bg-muted/70"
-              placeholder="名称 / 编码"
-            />
-            <span class="text-[11px] text-muted-foreground">共 {{ sharedTotal }} 条</span>
+            <BaseIcon name="search" :size="14" class="share-muted" />
+            <el-input v-model="keyword" placeholder="名称 / 编码" size="small" class="share-kw" />
+            <span class="share-hint">共 {{ sharedTotal }} 条</span>
           </template>
           <template v-else>
-            <span class="text-xs text-muted-foreground">请先在左侧选择一个推送分组</span>
+            <span class="share-hint">请先在左侧选择一个推送分组</span>
           </template>
-          <div class="flex-1" />
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            title="清空平台全部挂载"
-            @click="onClearAll"
-          >
-            <Eraser class="size-3.5" />
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            title="主动推送"
-            @click="onPushCatalog"
-          >
-            <Send class="size-3.5" />
-          </Button>
+          <span class="share-spacer" />
+          <el-button text title="清空平台全部挂载" @click="onClearAll">
+            <template #icon><BaseIcon name="rotate-ccw" :size="15" /></template>
+          </el-button>
+          <el-button text title="主动推送" @click="onPushCatalog">
+            <template #icon><BaseIcon name="send" :size="15" /></template>
+          </el-button>
           <template v-if="selectedGroupId">
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              title="删除"
-              @click="onUnmountSelected"
-            >
-              <Trash2 class="size-3.5" />
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              class="h-7 text-xs"
-              @click="openPicker"
-            >
-              <Plus class="size-3.5" />
+            <el-button text title="卸载选中通道" @click="onUnmountSelected">
+              <template #icon><BaseIcon name="trash" :size="15" /></template>
+            </el-button>
+            <el-button size="small" plain @click="openPicker">
+              <template #icon><BaseIcon name="plus" :size="14" /></template>
               添加
-            </Button>
+            </el-button>
           </template>
         </div>
 
-        <div ref="sharedScroller" class="min-h-0 flex-1 overflow-y-auto">
-          <table v-if="selectedGroupId" class="w-full table-fixed text-left text-xs">
-            <thead class="sticky top-0 z-10">
-              <tr class="bg-card text-muted-foreground">
-                <th class="w-10 px-3 py-2 font-normal">
-                  <Checkbox
+        <div ref="sharedScroller" class="share-channels__list">
+          <table v-if="selectedGroupId" class="share-table">
+            <thead>
+              <tr>
+                <th class="share-table__check">
+                  <el-checkbox
                     :model-value="allSelected"
                     @update:model-value="toggleAll($event === true)"
                   />
                 </th>
-                <th class="w-40 px-3 py-2 font-normal">通道名称</th>
-                <th class="w-44 px-3 py-2 font-normal">国标编码</th>
-                <th class="w-44 px-3 py-2 font-normal">推送码</th>
+                <th>通道名称</th>
+                <th>国标编码</th>
+                <th>推送码</th>
               </tr>
             </thead>
             <tbody>
-              <tr v-for="c in shared" :key="c.id" class="hover:bg-muted/30">
-                <td class="px-3 py-2">
-                  <Checkbox
+              <tr v-for="c in shared" :key="c.id">
+                <td class="share-table__check">
+                  <el-checkbox
                     :model-value="selectedIds.has(c.id)"
                     @update:model-value="toggleOne(c.id, $event === true)"
                   />
                 </td>
-                <td class="truncate px-3 py-2" :title="displayName(c)">{{ displayName(c) }}</td>
-                <td class="px-3 py-2 font-mono text-muted-foreground">{{ c.channelId }}</td>
-                <td class="px-3 py-2 font-mono text-muted-foreground">
-                  {{ c.exposedCode || '—' }}
-                </td>
+                <td :title="displayName(c)" class="share-ellipsis">{{ displayName(c) }}</td>
+                <td class="share-mono">{{ c.channelId }}</td>
+                <td class="share-mono">{{ c.exposedCode || '—' }}</td>
               </tr>
             </tbody>
           </table>
 
-          <div
-            v-if="selectedGroupId && !loadingShared && shared.length === 0"
-            class="grid place-items-center py-12 text-xs text-muted-foreground"
-          >
+          <div v-if="selectedGroupId && !loadingShared && shared.length === 0" class="share-empty">
             该分组还没有挂载通道
           </div>
 
-          <div ref="sharedSentinel" class="grid place-items-center py-3">
-            <IconLoader2
-              v-if="loadingShared && shared.length"
-              class="size-4 animate-spin text-muted-foreground"
-            />
+          <div ref="sharedSentinel" class="share-sentinel">
+            <BaseIcon v-if="loadingShared && shared.length" name="refresh" :size="15" class="share-spin" />
           </div>
         </div>
 
         <!-- 通道选择覆盖面板 -->
-        <div
-          v-if="pickerOpen"
-          class="absolute inset-0 z-10 flex flex-col bg-card"
-        >
-          <div class="flex h-9 shrink-0 items-center gap-2 border-b border-border px-2">
-            <IconSearch class="size-3.5 text-muted-foreground" />
-            <input
-              v-model="pickerKeyword"
-              class="h-6 w-40 rounded bg-transparent px-1.5 text-xs outline-none focus:bg-muted/70"
-              placeholder="名称 / 编码"
-            />
-            <div class="flex-1" />
-            <Checkbox :model-value="pickerAllOnPage()" @update:model-value="onPickerTogglePage($event === true)" />
-            <span class="text-[11px] text-muted-foreground">本页全选</span>
+        <div v-if="pickerOpen" class="share-picker">
+          <div class="share-picker__bar">
+            <BaseIcon name="search" :size="14" class="share-muted" />
+            <el-input v-model="pickerKeyword" placeholder="名称 / 编码" size="small" class="share-kw" />
+            <span class="share-spacer" />
+            <el-checkbox :model-value="pickerAllOnPage()" @update:model-value="onPickerTogglePage($event === true)" />
+            <span class="share-hint">本页全选</span>
           </div>
 
-          <div ref="pickerScroller" class="min-h-0 flex-1 overflow-y-auto p-2">
+          <div ref="pickerScroller" class="share-picker__list">
             <label
               v-for="c in pickerItems"
               :key="c.id"
-              class="flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-xs hover:bg-muted/50"
+              class="share-picker__item"
             >
-              <Checkbox
+              <el-checkbox
                 :model-value="pickedIds.has(c.id)"
                 @update:model-value="onPickOne(c.id, $event === true)"
               />
-              <span class="min-w-0 flex-1 truncate">{{ displayName(c) }}</span>
-              <span class="font-mono text-muted-foreground">{{ c.channelId }}</span>
+              <span class="share-ellipsis">{{ displayName(c) }}</span>
+              <span class="share-mono">{{ c.channelId }}</span>
             </label>
-            <div
-              v-if="!loadingPicker && pickerItems.length === 0"
-              class="grid place-items-center py-10 text-xs text-muted-foreground"
-            >
+            <div v-if="!loadingPicker && pickerItems.length === 0" class="share-empty">
               没有可挂载的通道
             </div>
-            <div ref="pickerSentinel" class="grid place-items-center py-2">
-              <IconLoader2
-                v-if="loadingPicker && pickerItems.length"
-                class="size-4 animate-spin text-muted-foreground"
-              />
+            <div ref="pickerSentinel" class="share-sentinel">
+              <BaseIcon v-if="loadingPicker && pickerItems.length" name="refresh" :size="15" class="share-spin" />
             </div>
           </div>
 
-          <div class="flex h-9 shrink-0 items-center gap-2 border-t border-border px-2">
-            <span class="mr-auto text-[11px] text-muted-foreground">
-              已选 {{ pickedIds.size }} 条
-            </span>
-            <Button variant="outline" size="sm" class="h-7 text-xs" @click="pickerOpen = false">
-              取消
-            </Button>
-            <Button size="sm" class="h-7 text-xs" :disabled="adding" @click="onConfirmPicker">
-              <IconLoader2 v-if="adding" class="size-3.5 animate-spin" />
-              挂载
-            </Button>
+          <div class="share-picker__foot">
+            <span class="share-hint">已选 {{ pickedIds.size }} 条</span>
+            <span class="share-spacer" />
+            <el-button size="small" @click="pickerOpen = false">取消</el-button>
+            <el-button type="primary" size="small" :loading="adding" @click="onConfirmPicker">挂载</el-button>
           </div>
         </div>
       </div>
     </div>
+
+    <ConfirmDialog
+      :model-value="!!confirmAction"
+      :title="confirmAction?.title || ''"
+      :message="confirmAction?.message || ''"
+      :confirm-text="confirmAction?.confirmText || '确认'"
+      tone="danger"
+      icon="trash"
+      @update:model-value="(v: boolean) => { if (!v) confirmAction = null }"
+      @confirm="onConfirmAction"
+    />
   </div>
 </template>
+
+<style scoped>
+.share-dialog {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+.share-dialog__body {
+  display: flex;
+  gap: 12px;
+  flex: 1;
+  min-height: 0;
+}
+.share-tree,
+.share-channels {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+.share-tree {
+  width: 320px;
+  flex-shrink: 0;
+}
+.share-channels {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+.share-tree__form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px;
+  border-bottom: 1px solid var(--border);
+}
+.share-tree__form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
+.share-err {
+  margin: 0;
+  font-size: 11px;
+  color: var(--danger);
+}
+.share-tree__bar,
+.share-channels__bar,
+.share-picker__bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  flex-shrink: 0;
+  padding: 0 8px;
+  border-bottom: 1px solid var(--border);
+}
+.share-tree__bar-title {
+  flex: 1;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-1);
+}
+.share-tree__list,
+.share-channels__list,
+.share-picker__list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 6px;
+}
+.share-kw {
+  width: 160px;
+}
+.share-spacer {
+  flex: 1;
+}
+.share-muted,
+.share-hint {
+  color: var(--text-3);
+  font-size: 12px;
+}
+.share-empty {
+  padding: 36px 0;
+  text-align: center;
+  font-size: 12px;
+  color: var(--text-3);
+}
+.share-sentinel {
+  display: grid;
+  place-items: center;
+  padding: 8px;
+  color: var(--text-3);
+}
+.share-spin {
+  animation: share-spin 1s linear infinite;
+}
+@keyframes share-spin {
+  to { transform: rotate(360deg); }
+}
+.share-table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.share-table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--surface-2);
+  color: var(--text-3);
+  font-weight: 400;
+  text-align: left;
+  padding: 8px 10px;
+}
+.share-table th:nth-child(2) { width: 160px; }
+.share-table th:nth-child(3) { width: 176px; }
+.share-table td {
+  padding: 8px 10px;
+  color: var(--text-1);
+  border-bottom: 1px solid var(--border-soft);
+}
+.share-table tbody tr:hover {
+  background: var(--surface-2);
+}
+.share-table__check {
+  width: 40px;
+}
+.share-ellipsis {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.share-mono {
+  font-family: var(--font-mono);
+  color: var(--text-3);
+}
+.share-picker {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+}
+.share-picker__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: var(--radius-xs);
+  font-size: 12px;
+  cursor: pointer;
+}
+.share-picker__item:hover {
+  background: var(--surface-2);
+}
+.share-picker__foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  flex-shrink: 0;
+  padding: 0 8px;
+  border-top: 1px solid var(--border);
+}
+</style>

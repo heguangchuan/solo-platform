@@ -423,16 +423,7 @@ onMounted(() => {
         </template>
       </DetailList>
       <template #footer>
-        <el-button
-          v-if="detailAlarm"
-          plain
-          type="success"
-          @click="openHandle(detailAlarm)"
-        >
-          <template #icon><BaseIcon name="check-circle" :size="15" /></template>
-          处置
-        </el-button>
-        <el-button plain type="primary" @click="detailOpen = false">
+        <el-button plain @click="detailOpen = false">
           <template #icon><BaseIcon name="close" :size="15" /></template>
           关闭
         </el-button>

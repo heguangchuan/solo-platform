@@ -923,7 +923,7 @@
  *
  * 业务相关操作（码流切换、收流切换、刷新、PTZ）通过 emit 抛出，由父组件处理。
  */
-import { computed, defineComponent, h, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import {
   Play,
   Pause,
@@ -950,31 +950,9 @@ import {
   Plus,
   Square,
   BoxSelect,
-} from 'lucide-vue-next'
+  BoxSelectMinus,
+} from './gbPlayerIcons'
 
-// 拉框缩小图标：lucide 没有带减号的框选，内联补一个
-const BoxSelectMinus = defineComponent({
-  setup() {
-    return () =>
-      h(
-        'svg',
-        {
-          viewBox: '0 0 24 24',
-          fill: 'none',
-          stroke: 'currentColor',
-          'stroke-width': 2,
-          'stroke-linecap': 'round',
-          'stroke-linejoin': 'round',
-          class: 'h-4 w-4',
-        },
-        [
-          h('path', { d: 'M6 2v14a2 2 0 0 0 2 2h14' }),
-          h('path', { d: 'M18 22V8a2 2 0 0 0-2-2H2' }),
-          h('line', { x1: 8, y1: 12, x2: 16, y2: 12 }),
-        ],
-      )
-  },
-})
 import type {
   GbAudioInfo,
   GbDragZoomRequest,

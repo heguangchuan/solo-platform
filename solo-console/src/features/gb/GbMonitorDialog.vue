@@ -6,12 +6,8 @@
  * - 仅提供单路基础监控；多路分屏等组合由业务方基于本组件自行实现。
  */
 import { computed, ref, watch } from 'vue'
-import { RefreshCw } from 'lucide-vue-next'
-import {
-  Dialog,
-  DialogContent,
-  DialogTitle,
-} from '@/components/ui/dialog'
+import BaseIcon from '@/components/aura/BaseIcon.vue'
+import BaseModal from '@/components/aura/BaseModal.vue'
 import GbPlayer from '@/features/gb/GbPlayer.vue'
 import {
   startGbPlayApi,
@@ -448,36 +444,15 @@ const onCruiseStop = async (id: string) => {
 </script>
 
 <template>
-  <Dialog v-model:open="open">
-    <DialogContent
-      class="flex max-w-[calc(100%-2rem)] flex-col gap-0 overflow-hidden p-0 sm:max-w-5xl"
-      :show-close-button="false"
-    >
-      <DialogTitle class="sr-only">监控：{{ channelName }}</DialogTitle>
-
-      <!-- 标题栏 -->
-      <header class="flex h-12 shrink-0 items-center gap-3 border-b px-4">
-        <span class="truncate text-sm font-medium">{{ channelName }}</span>
-        <span
-          v-if="isPlaying"
-          class="animate-pulse text-[10px] font-medium text-emerald-500"
-        >
-          LIVE
-        </span>
-        <button
-          class="ml-auto grid size-7 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-          title="关闭"
-          @click="open = false"
-        >
-          <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-            <path d="M18 6 6 18M6 6l12 12" />
-          </svg>
-        </button>
-      </header>
-
+  <BaseModal
+    v-model="open"
+    :title="`监控：${channelName}`"
+    :subtitle="isPlaying ? '实时拉流中' : ''"
+    width="min(1100px, calc(100vw - 32px))"
+  >
       <!-- 主体 -->
-      <div class="p-4">
-        <div class="relative aspect-video w-full overflow-hidden rounded-md border bg-black">
+      <div class="monitor-body">
+        <div class="monitor-stage">
           <GbPlayer
             ref="playerRef"
             :src="playUrl"
@@ -526,23 +501,54 @@ const onCruiseStop = async (id: string) => {
           />
 
           <!-- 加载态（底部留出工具栏区域，且不拦截工具栏交互） -->
-          <div
-            v-if="loading"
-            class="pointer-events-none absolute inset-0 bottom-9 grid place-items-center bg-black/60 text-xs text-muted-foreground"
-          >
-            <RefreshCw class="mr-2 size-4 animate-spin" />
+          <div v-if="loading" class="monitor-overlay">
+            <BaseIcon name="refresh" :size="16" class="monitor-spin" />
             正在拉流…
           </div>
 
           <!-- 空闲态：不遮挡工具栏，可用刷新按钮重新点播 -->
-          <div
-            v-if="!loading && !playUrl"
-            class="pointer-events-none absolute inset-0 bottom-9 grid place-items-center text-xs text-muted-foreground"
-          >
+          <div v-if="!loading && !playUrl" class="monitor-overlay">
             暂无播放
           </div>
         </div>
       </div>
-    </DialogContent>
-  </Dialog>
+  </BaseModal>
 </template>
+
+<style scoped>
+.monitor-body {
+  padding: 16px;
+}
+
+.monitor-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: #000;
+}
+
+.monitor-overlay {
+  position: absolute;
+  inset: 0 0 36px;
+  display: grid;
+  place-items: center;
+  gap: 8px;
+  pointer-events: none;
+  font-size: 12px;
+  color: var(--text-3);
+  background: rgba(0, 0, 0, 0.6);
+}
+
+.monitor-spin {
+  animation: monitor-spin 1s linear infinite;
+}
+
+@keyframes monitor-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+</style>

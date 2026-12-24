@@ -106,9 +106,10 @@ const SOURCE_TEXT: Record<number, string> = {
 const sourceText = (s?: number) => (s == null ? '—' : SOURCE_TEXT[s] ?? '—')
 
 /* ------------------------------------------------------------------ */
-/* 详情（含目录同步）                                                  */
+/* 详情与目录同步                                                      */
 /* ------------------------------------------------------------------ */
 const detailOpen = ref(false)
+const syncOpen = ref(false)
 const detailDevice = ref<GbDevice | null>(null)
 const syncStatus = ref<GbSyncStatus | null>(null)
 const syncing = ref(false)
@@ -208,12 +209,17 @@ async function loadSyncStatus(notifyOnFinished = false) {
 }
 
 function openDetail(row: GbDevice) {
+  detailDevice.value = row
+  detailOpen.value = true
+}
+
+function openSync(row: GbDevice) {
   stopSyncPoll()
   syncing.value = false
   cancelling.value = false
   syncStatus.value = null
   detailDevice.value = row
-  detailOpen.value = true
+  syncOpen.value = true
   void loadSyncStatus(false)
 }
 
@@ -254,7 +260,7 @@ async function onCancelSync() {
   }
 }
 
-watch(detailOpen, (open) => {
+watch(syncOpen, (open) => {
   if (!open) {
     stopSyncPoll()
     syncStatus.value = null
@@ -428,7 +434,10 @@ async function handleConfirm() {
     if (confirm.mode === 'delete') {
       await deleteGbDeviceApi(confirm.deviceId)
       toast.success('设备已删除', '列表已同步更新。')
-      if (detailDevice.value?.deviceId === confirm.deviceId) detailOpen.value = false
+      if (detailDevice.value?.deviceId === confirm.deviceId) {
+        detailOpen.value = false
+        syncOpen.value = false
+      }
     } else if (confirm.mode === 'bulk-delete') {
       await batchDeleteGbDeviceApi([...selectedIds.value])
       toast.success('批量删除完成', '所选设备已删除。')
@@ -464,12 +473,14 @@ async function onDetect() {
 /* ------------------------------------------------------------------ */
 const rowActions = () => [
   { key: 'detail', label: '详情', icon: 'eye', tone: 'primary' as const },
+  { key: 'sync', label: '目录同步', icon: 'refresh', tone: 'primary' as const },
   { key: 'edit', label: '编辑', icon: 'edit', tone: 'primary' as const },
   { key: 'delete', label: '删除', icon: 'trash', tone: 'danger' as const },
 ]
 
 function handleRowAction(row: GbDevice, key: string) {
   if (key === 'detail') openDetail(row)
+  else if (key === 'sync') openSync(row)
   else if (key === 'edit') openEdit(row)
   else if (key === 'delete') askDelete(row)
 }
@@ -614,80 +625,87 @@ onMounted(() => {
       </template>
     </BaseTable>
 
-    <!-- 详情弹窗 -->
+    <!-- 只读详情弹窗 -->
     <BaseModal
       v-model="detailOpen"
       :title="detailDevice ? displayName(detailDevice) : '设备详情'"
-      subtitle="设备基础信息与目录同步状态"
+      subtitle="设备基础信息"
       width="660px"
     >
-      <div class="device-detail">
-        <!-- 目录同步 -->
-        <section class="sync-panel">
-          <div class="sync-panel__head">
-            <div class="sync-panel__title">
-              <BaseIcon name="refresh" :size="15" />
-              <strong>通道目录同步</strong>
-              <span class="sync-panel__state" :class="`is-${(syncStatus?.status || 'IDLE').toLowerCase()}`">
-                {{ syncStateText }}
-              </span>
-            </div>
-            <div class="sync-panel__actions">
-              <el-button
-                v-if="syncStatus?.status === 'RUNNING'"
-                plain
-                type="danger"
-                size="small"
-                :loading="cancelling"
-                @click="onCancelSync"
-              >
-                <template #icon><BaseIcon name="x-circle" :size="14" /></template>
-                取消同步
-              </el-button>
-              <el-button
-                v-else
-                plain
-                type="primary"
-                size="small"
-                :loading="syncing"
-                :disabled="detailDevice?.status !== 1"
-                :title="detailDevice?.status !== 1 ? '设备在线后才能同步目录' : ''"
-                @click="onSync"
-              >
-                <template #icon><BaseIcon name="refresh" :size="14" /></template>
-                同步目录
-              </el-button>
-            </div>
-          </div>
-
-          <div class="sync-panel__progress">
-            <div class="sync-panel__bar">
-              <div class="sync-panel__fill" :style="{ width: `${syncPercent}%` }" />
-            </div>
-            <span class="sync-panel__count">{{ syncProgressText }}</span>
-          </div>
-          <p class="sync-panel__hint">
-            <template v-if="detailDevice?.status !== 1">设备离线或未注册，无法发起目录同步。</template>
-            <template v-else-if="syncStatus?.errorMsg">{{ syncStatus.errorMsg }}</template>
-            <template v-else-if="syncStatus?.finishedAt">完成时间：{{ syncStatus.finishedAt }}</template>
-            <template v-else>同步设备上报的通道与分组目录，重复同步会自动去重。</template>
-          </p>
-        </section>
-
-        <DetailList :rows="detailRows" :columns="2">
-          <template #status>
-            <span
-              v-if="detailDevice"
-              class="tag-pill"
-              :class="`tag-pill--${statusTone(detailDevice.status)}`"
-            >
-              {{ statusText(detailDevice.status) }}
-            </span>
-          </template>
-        </DetailList>
-      </div>
+      <DetailList :rows="detailRows" :columns="2">
+        <template #status>
+          <span
+            v-if="detailDevice"
+            class="tag-pill"
+            :class="`tag-pill--${statusTone(detailDevice.status)}`"
+          >
+            {{ statusText(detailDevice.status) }}
+          </span>
+        </template>
+      </DetailList>
       <template #footer>
-        <el-button plain type="primary" @click="detailOpen = false">
+        <el-button plain @click="detailOpen = false">
+          <template #icon><BaseIcon name="close" :size="15" /></template>
+          关闭
+        </el-button>
+      </template>
+    </BaseModal>
+
+    <!-- 独立目录同步弹窗 -->
+    <BaseModal
+      v-model="syncOpen"
+      :title="detailDevice ? `目录同步 · ${displayName(detailDevice)}` : '通道目录同步'"
+      subtitle="同步设备上报的通道与分组目录，重复同步会自动去重。"
+      width="560px"
+    >
+      <section class="sync-panel">
+        <div class="sync-panel__head">
+          <div class="sync-panel__title">
+            <BaseIcon name="refresh" :size="15" />
+            <strong>同步状态</strong>
+            <span class="sync-panel__state" :class="`is-${(syncStatus?.status || 'IDLE').toLowerCase()}`">
+              {{ syncStateText }}
+            </span>
+          </div>
+        </div>
+
+        <div class="sync-panel__progress">
+          <div class="sync-panel__bar">
+            <div class="sync-panel__fill" :style="{ width: `${syncPercent}%` }" />
+          </div>
+          <span class="sync-panel__count">{{ syncProgressText }}</span>
+        </div>
+        <p class="sync-panel__hint">
+          <template v-if="detailDevice?.status !== 1">设备离线或未注册，无法发起目录同步。</template>
+          <template v-else-if="syncStatus?.errorMsg">{{ syncStatus.errorMsg }}</template>
+          <template v-else-if="syncStatus?.finishedAt">完成时间：{{ syncStatus.finishedAt }}</template>
+          <template v-else>同步设备上报的通道与分组目录，重复同步会自动去重。</template>
+        </p>
+      </section>
+      <template #footer>
+        <el-button
+          v-if="syncStatus?.status === 'RUNNING'"
+          plain
+          type="danger"
+          :loading="cancelling"
+          @click="onCancelSync"
+        >
+          <template #icon><BaseIcon name="x-circle" :size="15" /></template>
+          取消同步
+        </el-button>
+        <el-button
+          v-else
+          plain
+          type="primary"
+          :loading="syncing"
+          :disabled="detailDevice?.status !== 1"
+          :title="detailDevice?.status !== 1 ? '设备在线后才能同步目录' : ''"
+          @click="onSync"
+        >
+          <template #icon><BaseIcon name="refresh" :size="15" /></template>
+          同步目录
+        </el-button>
+        <el-button plain @click="syncOpen = false">
           <template #icon><BaseIcon name="close" :size="15" /></template>
           关闭
         </el-button>

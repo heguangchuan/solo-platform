@@ -26,7 +26,7 @@ import {
   Maximize2,
   Camera,
   Check,
-} from 'lucide-vue-next'
+} from './gbPlayerIcons'
 import type { GbRecordItem, GbPlaybackResult, GbDownloadResult, GbVideoInfo, GbAudioInfo, GbPlayerStats, GbDeviceChannel } from '@/types/api/gb28181'
 import {
   queryRecordInfoApi,
@@ -36,12 +36,13 @@ import {
   getDownloadStatusApi,
   stopDownloadApi,
 } from '@/api/gb28181'
-import { toast } from '@/lib/toast'
-import { confirm } from '@/lib/confirm'
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
+import { useToastStore } from '@/stores/toast'
+import BaseModal from '@/components/aura/BaseModal.vue'
+import ConfirmDialog from '@/components/aura/ConfirmDialog.vue'
 import GbPlayer from './GbPlayer.vue'
+
+const toast = useToastStore()
+const stopDownloadConfirm = ref(false)
 
 const props = defineProps<{
   open: boolean
@@ -491,15 +492,14 @@ async function copyDownloadLink() {
   }
 }
 
-async function stopDownload() {
-  const ok = await confirm({ title: '确定取消下载？' })
-  if (!ok) return
+async function confirmStopDownload() {
   if (!downloadInfo.value?.streamId) return
   downloadStopping.value = true
   try {
     await stopDownloadApi(downloadInfo.value.streamId)
     toast.success('已取消下载')
     await refreshDownload()
+    stopDownloadConfirm.value = false
   } catch (e) {
     toast.error(e instanceof Error ? e.message : String(e))
   } finally {
@@ -524,30 +524,24 @@ function onPlayerTimeout() {
 </script>
 
 <template>
-  <Dialog :open="open" @update:open="handleOpenChange">
-    <DialogContent class="sm:max-w-5xl p-0 gap-0">
-      <DialogHeader class="px-6 py-4 border-b">
-        <DialogTitle class="text-base">
-          历史回放
-          <span v-if="channelNameRef" class="text-sm font-normal text-muted-foreground ml-2">
-            - {{ channelNameRef }}
-          </span>
-        </DialogTitle>
-        <DialogDescription />
-      </DialogHeader>
-
-      <div class="flex gap-3 p-4 h-[560px]">
+  <BaseModal
+    :model-value="open"
+    :title="channelNameRef ? `历史回放 - ${channelNameRef}` : '历史回放'"
+    width="min(1100px, calc(100vw - 32px))"
+    @update:model-value="handleOpenChange"
+  >
+      <div class="gb-playback flex gap-3 p-4 h-[560px]">
         <!-- 左侧：录像段列表 -->
         <div class="w-60 flex flex-col gap-3 border-r pr-3 min-h-0">
           <div class="space-y-2">
             <div class="text-xs font-medium text-muted-foreground">开始时间</div>
-            <Input v-model="startTime" type="datetime-local" size="sm" />
+            <el-input v-model="startTime" type="datetime-local" size="small" />
             <div class="text-xs font-medium text-muted-foreground">结束时间</div>
-            <Input v-model="endTime" type="datetime-local" size="sm" />
-            <Button :loading="querying" size="sm" class="w-full" @click="handleQuery">
-              <Search class="w-4 h-4 mr-1.5" />
+            <el-input v-model="endTime" type="datetime-local" size="small" />
+            <el-button :loading="querying" size="small" class="w-full" @click="handleQuery">
+              <template #icon><Search class="w-4 h-4" /></template>
               查询录像
-            </Button>
+            </el-button>
           </div>
 
           <div class="flex-1 overflow-y-auto min-h-0 space-y-1.5 pr-1">
@@ -836,14 +830,14 @@ function onPlayerTimeout() {
       </div>
 
       <!-- 下载弹窗（内嵌，不单独弹） -->
-      <Dialog v-if="showDownload" :open="showDownload" @update:open="(v) => (showDownload = v)">
-        <DialogContent class="sm:max-w-lg">
-          <DialogHeader>
-            <DialogTitle>录像下载</DialogTitle>
-            <DialogDescription />
-          </DialogHeader>
-
-          <div class="space-y-3">
+      <BaseModal
+        v-if="showDownload"
+        :model-value="showDownload"
+        title="录像下载"
+        width="560px"
+        @update:model-value="(v) => (showDownload = v)"
+      >
+          <div class="gb-playback space-y-3">
             <div v-if="currentRecord" class="text-sm">
               录像段：
               <span class="font-mono text-muted-foreground">
@@ -873,31 +867,42 @@ function onPlayerTimeout() {
             <div v-if="downloadInfo?.status === 'READY' && downloadInfo.downloadUrl" class="space-y-2">
               <div class="text-sm text-muted-foreground">下载链接（平台签名，1 小时内有效）</div>
               <div class="flex gap-2">
-                <Input :value="downloadInfo.downloadUrl" readonly size="sm" class="flex-1 font-mono text-xs" />
-                <Button size="sm" variant="outline" @click="copyDownloadLink">复制</Button>
+                <el-input :value="downloadInfo.downloadUrl" readonly size="small" class="flex-1 font-mono text-xs" />
+                <el-button size="small" plain @click="copyDownloadLink">复制</el-button>
               </div>
             </div>
           </div>
 
-          <div class="flex justify-end gap-2 mt-2">
-            <Button
+          <template #footer>
+            <el-button
               v-if="downloadInfo && (downloadInfo.status === 'INVITING' || downloadInfo.status === 'RECORDING')"
-              variant="destructive"
+              type="danger"
+              plain
               :loading="downloadStopping"
-              @click="stopDownload"
+              @click="stopDownloadConfirm = true"
             >
               取消下载
-            </Button>
-            <Button :loading="downloadLoading" variant="outline" @click="refreshDownload">刷新状态</Button>
-            <Button
+            </el-button>
+            <el-button :loading="downloadLoading" plain @click="refreshDownload">刷新状态</el-button>
+            <el-button
               v-if="downloadInfo?.status === 'READY' && downloadInfo.downloadUrl"
+              type="primary"
               @click="downloadNow"
             >
               立即下载
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
-    </DialogContent>
-  </Dialog>
+            </el-button>
+          </template>
+      </BaseModal>
+
+      <ConfirmDialog
+        v-model="stopDownloadConfirm"
+        title="取消下载"
+        message="确定取消当前录像下载任务吗？"
+        confirm-text="确认取消"
+        tone="danger"
+        icon="trash"
+        :loading="downloadStopping"
+        @confirm="confirmStopDownload"
+      />
+  </BaseModal>
 </template>

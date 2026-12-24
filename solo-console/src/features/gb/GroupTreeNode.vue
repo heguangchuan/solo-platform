@@ -1,12 +1,5 @@
 <script setup lang="ts">
-import {
-  ChevronRight as IconChevron,
-  Eraser as IconEraser,
-  Folder as IconFolder,
-  Pencil as IconPencil,
-  Plus,
-  Trash2,
-} from 'lucide-vue-next'
+import BaseIcon from '@/components/aura/BaseIcon.vue'
 import type { GbPlatformGroup } from '@/types/api'
 
 defineOptions({ name: 'GroupTreeNode' })
@@ -34,59 +27,40 @@ const isSelected = () => props.selectedId === props.node.id
 <template>
   <div>
     <div
-      class="group flex h-7 cursor-pointer items-center gap-1 rounded px-1.5 text-xs"
-      :class="isSelected() ? 'bg-primary/10 text-foreground' : 'hover:bg-muted/50'"
+      class="tree-node"
+      :class="isSelected() ? 'is-selected' : ''"
       @click="emit('select', node.id)"
     >
       <button
         type="button"
-        class="grid size-4 shrink-0 place-items-center text-muted-foreground outline-none"
+        class="tree-node__toggle"
         @click.stop="hasChildren() && emit('toggle', node.id)"
       >
-        <IconChevron
-          class="size-3 transition-transform"
-          :class="isOpen() ? 'rotate-90' : ''"
+        <BaseIcon
+          name="chevron-right"
+          :size="12"
+          :class="isOpen() ? 'is-open' : ''"
         />
       </button>
-      <IconFolder class="size-3.5 shrink-0 text-amber-400/80" />
-      <span class="min-w-0 flex-1 truncate">{{ node.name }}</span>
-      <span class="font-mono text-[10px] text-muted-foreground/70">{{ node.code }}</span>
-      <span class="flex shrink-0 items-center opacity-0 group-hover:opacity-100">
-        <button
-          type="button"
-          title="新建子分组"
-          class="grid size-5 place-items-center rounded text-muted-foreground hover:bg-muted hover:text-foreground"
-          @click.stop="emit('createChild', node.id)"
-        >
-          <Plus class="size-3" />
+      <BaseIcon name="folder" :size="14" class="tree-node__folder" />
+      <span class="tree-node__name">{{ node.name }}</span>
+      <span class="tree-node__code">{{ node.code }}</span>
+      <span class="tree-node__ops">
+        <button type="button" title="新建子分组" @click.stop="emit('createChild', node.id)">
+          <BaseIcon name="plus" :size="12" />
         </button>
-        <button
-          type="button"
-          title="编辑"
-          class="grid size-5 place-items-center rounded text-muted-foreground hover:bg-muted hover:text-foreground"
-          @click.stop="emit('edit', node)"
-        >
-          <IconPencil class="size-3" />
+        <button type="button" title="编辑" @click.stop="emit('edit', node)">
+          <BaseIcon name="edit" :size="12" />
         </button>
-        <button
-          type="button"
-          title="清空本组挂载"
-          class="grid size-5 place-items-center rounded text-muted-foreground hover:bg-muted hover:text-foreground"
-          @click.stop="emit('clear', node)"
-        >
-          <IconEraser class="size-3" />
+        <button type="button" title="清空本组挂载" @click.stop="emit('clear', node)">
+          <BaseIcon name="rotate-ccw" :size="12" />
         </button>
-        <button
-          type="button"
-          title="删除分组"
-          class="grid size-5 place-items-center rounded text-muted-foreground hover:bg-muted hover:text-destructive"
-          @click.stop="emit('delete', node)"
-        >
-          <Trash2 class="size-3" />
+        <button type="button" title="删除分组" class="is-danger" @click.stop="emit('delete', node)">
+          <BaseIcon name="trash" :size="12" />
         </button>
       </span>
     </div>
-    <div v-if="isOpen() && hasChildren()" class="pl-4">
+    <div v-if="isOpen() && hasChildren()" class="tree-node__children">
       <GroupTreeNode
         v-for="child in node.children"
         :key="child.id"
@@ -103,3 +77,71 @@ const isSelected = () => props.selectedId === props.node.id
     </div>
   </div>
 </template>
+
+<style scoped>
+.tree-node {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+  padding: 0 6px;
+  border-radius: var(--radius-xs);
+  font-size: 12px;
+  color: var(--text-1);
+  cursor: pointer;
+}
+.tree-node:hover {
+  background: var(--surface-3);
+}
+.tree-node.is-selected {
+  background: var(--primary-soft);
+}
+.tree-node__toggle,
+.tree-node__ops button {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 3px;
+  color: var(--text-3);
+}
+.tree-node__toggle :deep(.is-open) {
+  transform: rotate(90deg);
+}
+.tree-node__folder {
+  flex-shrink: 0;
+  color: var(--warning);
+}
+.tree-node__name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tree-node__code {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-3);
+}
+.tree-node__ops {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+  opacity: 0;
+}
+.tree-node:hover .tree-node__ops {
+  opacity: 1;
+}
+.tree-node__ops button:hover {
+  background: var(--surface-2);
+  color: var(--text-1);
+}
+.tree-node__ops button.is-danger:hover {
+  color: var(--danger);
+}
+.tree-node__children {
+  padding-left: 16px;
+}
+</style>

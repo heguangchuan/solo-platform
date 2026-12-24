@@ -1,198 +1,64 @@
-<template>
-  <div class="flex h-full gap-3 overflow-hidden p-3 pt-3">
-    <!-- 左侧：下级平台列表 -->
-    <div class="flex min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-border bg-card">
-      <!-- 工具栏 -->
-      <div class="flex h-12 shrink-0 items-center gap-1 border-b border-border px-3">
-        <span class="flex items-center gap-1.5 text-[11px] text-muted-foreground">
-          <IconInfoCircle class="size-3.5 shrink-0" />
-          管理接入黑名单，登记的国标 ID 将被拒绝注册（下级平台、IPC、NVR 通用）
-        </span>
-        <div class="flex-1" />
-        <RefreshButton :loading="resource.loading" :on-refresh="onRefresh" />
-        <Button
-          variant="ghost"
-          size="sm"
-          class="ml-1 gap-1.5"
-          @click="onCreate"
-        >
-          <Plus class="size-3.5" />
-          新建
-        </Button>
-      </div>
-
-      <!-- 搜索行 -->
-      <div class="flex h-11 shrink-0 items-center gap-2 px-3">
-        <IconSearch class="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-        <input
-          v-model="platformIdQ"
-          class="h-7 w-44 rounded-md bg-transparent px-2 font-mono text-[13px] outline-none placeholder:font-sans placeholder:text-muted-foreground focus:bg-muted/70"
-          placeholder="请输入国标编码"
-        />
-        <input
-          v-model="nameQ"
-          class="h-7 w-36 rounded-md bg-transparent px-2 text-[13px] outline-none placeholder:text-muted-foreground focus:bg-muted/70"
-          placeholder="请输入备注名"
-        />
-
-        <span v-if="hasCondition" class="text-xs text-muted-foreground">
-          匹配 {{ resource.total.value }} 条
-        </span>
-
-        <div class="flex-1" />
-
-        <Button
-          v-if="hasCondition"
-          variant="ghost"
-          size="sm"
-          class="h-7 text-xs text-muted-foreground"
-          @click="onClear"
-        >
-          <IconX class="size-3.5" />
-          清除
-        </Button>
-      </div>
-
-      <!-- 列表 -->
-      <div ref="scrollerRef" class="min-h-0 flex-1 overflow-auto">
-        <table class="w-full table-fixed border-collapse text-left text-[13px]">
-          <thead class="sticky top-0 z-10">
-            <tr class="border-b border-border bg-card text-xs text-muted-foreground">
-              <th class="w-52 px-3 py-2 font-normal">国标编码</th>
-              <th class="w-48 px-3 py-2 font-normal">备注名</th>
-              <th class="group w-28 px-3 py-2 font-normal">
-                <Select v-model="enabledFilter">
-                  <RawSelectTrigger
-                    class="inline-flex items-center gap-1 text-xs font-normal text-muted-foreground outline-none hover:text-foreground"
-                  >
-                    接入方式
-                    <IconFilter
-                      class="size-3 opacity-40 transition-opacity group-hover:opacity-100"
-                      :class="
-                        enabledFilter !== '__all__'
-                          ? 'fill-primary text-primary opacity-100'
-                          : ''
-                      "
-                    />
-                  </RawSelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="__all__">全部</SelectItem>
-                    <SelectItem value="0">禁止接入</SelectItem>
-                    <SelectItem value="1">允许接入</SelectItem>
-                  </SelectContent>
-                </Select>
-              </th>
-              <th class="w-44 px-3 py-2 font-normal">登记时间</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr
-              v-for="row in resource.items.value"
-              :key="row.id"
-              class="group cursor-pointer border-b border-border/50"
-              :class="
-                !creating && selected?.id === row.id
-                  ? 'bg-primary/[0.06]'
-                  : 'hover:bg-muted/30'
-              "
-              @click="onRowClick(row)"
-            >
-              <td class="px-3 py-2 font-mono text-xs">{{ row.platformId }}</td>
-              <td class="truncate px-3 py-2" :title="row.name">
-                {{ row.name || '—' }}
-              </td>
-              <td class="px-3 py-2">
-                <span
-                  class="text-xs"
-                  :class="row.enabled === 1 ? 'text-emerald-500' : 'text-red-500'"
-                >
-                  {{ row.enabled === 1 ? '允许接入' : '禁止接入' }}
-                </span>
-              </td>
-              <td class="px-3 py-2 font-mono text-xs text-muted-foreground">
-                {{ row.createTime || '—' }}
-              </td>
-            </tr>
-          </tbody>
-        </table>
-
-        <div v-if="firstLoading" class="grid place-items-center py-16">
-          <IconLoader2 class="size-5 animate-spin text-muted-foreground" />
-        </div>
-
-        <div ref="sentinelRef" class="grid place-items-center py-4">
-          <IconLoader2
-            v-if="resource.loading.value && resource.items.value.length"
-            class="size-4 animate-spin text-muted-foreground"
-          />
-          <span
-            v-else-if="resource.finished.value && resource.items.value.length"
-            class="text-xs text-muted-foreground"
-          >
-            已全部加载
-          </span>
-        </div>
-      </div>
-
-      <!-- 底部 -->
-      <div
-        class="flex h-8 shrink-0 items-center gap-3 border-t border-border px-3 text-[11px] text-muted-foreground/70"
-      >
-        <div class="flex-1" />
-        <span>共 {{ resource.total.value }} 条</span>
-      </div>
-    </div>
-
-    <!-- 右侧：检视器 -->
-    <Transition name="inspector">
-      <aside
-        v-if="creating || selected"
-        class="flex w-[420px] shrink-0 flex-col overflow-hidden rounded-xl border border-border bg-card"
-      >
-        <div class="min-h-0 flex-1 overflow-y-auto p-5">
-          <GbChildPlatformInspector
-            :platform="selected ?? undefined"
-            :creating="creating"
-            :local-info="localInfo"
-            @close="onCloseInspector"
-            @saved="onSaved"
-            @created="onCreated"
-            @deleted="onDeleted"
-          />
-        </div>
-      </aside>
-    </Transition>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import {
-  IconFilter,
-  IconLoader2,
-  IconSearch,
-  IconX,
-} from '@tabler/icons-vue'
-import { Info as IconInfoCircle, Plus } from 'lucide-vue-next'
-import RefreshButton from '@/components/RefreshButton.vue'
-import Button from '@/components/ui/button/Button.vue'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-} from '@/components/ui/select'
-import { SelectTrigger as RawSelectTrigger } from 'reka-ui'
-import GbChildPlatformInspector from './GbChildPlatformInspector.vue'
-import { getGbPlatformPageApi, getGbLocalPlatformInfoApi } from '@/api/gb28181'
-import { useResource } from '@/shared/composables/useResource'
-import type {
-  GbLocalPlatformInfo,
-  GbPlatform,
-  GbPlatformPageRequest,
-} from '@/types/api'
+  deleteGbPlatformApi,
+  getGbLocalPlatformInfoApi,
+  getGbPlatformPageApi,
+  saveGbPlatformApi,
+  updateGbPlatformApi,
+} from '@/api/gb28181'
+import { useToastStore } from '@/stores/toast'
+import type { GbLocalPlatformInfo, GbPlatform, GbPlatformPageRequest } from '@/types/api'
+import BaseIcon from '@/components/aura/BaseIcon.vue'
+import BaseTable from '@/components/aura/BaseTable.vue'
+import BaseModal from '@/components/aura/BaseModal.vue'
+import ConfirmDialog from '@/components/aura/ConfirmDialog.vue'
+import DetailList, { type DetailRow } from '@/components/aura/DetailList.vue'
+import EmptyState from '@/components/aura/EmptyState.vue'
+import FormActions from '@/components/aura/FormActions.vue'
+import FormLabelTip from '@/components/aura/FormLabelTip.vue'
+import IdentityCell from '@/components/aura/IdentityCell.vue'
+import ListToolbar from '@/components/aura/ListToolbar.vue'
+import RowActions from '@/components/aura/RowActions.vue'
+import { usePaginatedList } from '@/composables/usePaginatedList'
 
-/* ---------------- 本平台身份（供 Inspector 配置引导） ---------------- */
+const columns = [
+  { key: 'platformId', label: '平台信息' },
+  { key: 'name', label: '备注名' },
+  { key: 'enabled', label: '接入方式' },
+  { key: 'createTime', label: '登记时间' },
+  { key: 'actions', label: '操作' },
+]
+
+const toast = useToastStore()
+
+const toolbarActions = computed(() => [
+  { key: 'create', label: '新增', icon: 'plus', tone: 'primary' as const },
+  { key: 'refresh', label: '刷新', icon: 'refresh', loading: loading.value },
+])
+function handleToolbarAction(key: string) {
+  if (key === 'create') openCreate()
+  else if (key === 'refresh') void onRefresh()
+}
+
+const {
+  draft, hasActiveFilters, applyFilters, resetAll,
+  rows, total, scrollRef, loading, loadingMore, finished, reload, loadMore,
+} = usePaginatedList<GbPlatformPageRequest, GbPlatform>(getGbPlatformPageApi)
+
 const localInfo = ref<GbLocalPlatformInfo>({})
+const localRows = computed<DetailRow[]>(() => {
+  const info = localInfo.value
+  return [
+    { label: 'SIP ID', value: info.id || '—' },
+    { label: 'SIP 域', value: info.domain || '—' },
+    {
+      label: 'SIP 地址',
+      value: info.ip ? `${info.ip}${info.port != null ? `:${info.port}` : ''}` : '—',
+    },
+    { label: '鉴权码', value: info.password || '无鉴权' },
+  ]
+})
 const fetchLocalInfo = async () => {
   try {
     localInfo.value = (await getGbLocalPlatformInfoApi()).data
@@ -200,122 +66,329 @@ const fetchLocalInfo = async () => {
     // 加载失败不影响主列表
   }
 }
+const onRefresh = () => Promise.all([reload(), fetchLocalInfo()])
 
-/* ---------------- 搜索 ---------------- */
-const platformIdQ = ref('')
-const nameQ = ref('')
-const enabledFilter = ref<'__all__' | '0' | '1'>('__all__')
+const copyAllLocalInfo = async () => {
+  const text = localRows.value.map((r) => `${r.label}：${r.value}`).join('\n')
+  try {
+    await navigator.clipboard.writeText(text)
+    toast.success('已复制全部接入信息')
+  } catch {
+    toast.error('复制失败，请手动选择文本')
+  }
+}
 
-const hasCondition = computed(
-  () =>
-    !!platformIdQ.value.trim() ||
-    !!nameQ.value.trim() ||
-    enabledFilter.value !== '__all__',
+const localInfoOpen = ref(false)
+
+/* ------------------------------------------------------------------ */
+/* 新增 / 编辑弹窗                                                     */
+/* ------------------------------------------------------------------ */
+const modalOpen = ref(false)
+const modalMode = ref<'create' | 'edit'>('create')
+const editingId = ref<string | null>(null)
+const saving = ref(false)
+
+const blankForm = () => ({ platformId: '', name: '', enabled: 0 })
+const form = reactive(blankForm())
+const errors = reactive({ platformId: '' })
+
+const modalTitle = computed(() => (modalMode.value === 'create' ? '登记下级平台' : '编辑下级平台'))
+const modalSubtitle = computed(() =>
+  modalMode.value === 'create'
+    ? '登记后可控制该下级平台的接入，本平台 SIP 信息可在接入指引中查看。'
+    : '修改备注名与接入方式。',
 )
 
-const resource = useResource<GbPlatformPageRequest, GbPlatform>({
-  fetcher: (q) =>
-    getGbPlatformPageApi({
-      ...q,
-      platformId: platformIdQ.value.trim() || undefined,
-      name: nameQ.value.trim() || undefined,
-      enabled: enabledFilter.value === '__all__' ? undefined : Number(enabledFilter.value),
-    }),
-  initial: { page: 1, pageSize: 50 },
-})
-
-let debounceTimer: ReturnType<typeof setTimeout> | null = null
-const triggerSearch = () => {
-  if (debounceTimer) clearTimeout(debounceTimer)
-  debounceTimer = setTimeout(() => resource.search(), 300)
-}
-watch([platformIdQ, nameQ], triggerSearch)
-watch(enabledFilter, () => resource.search())
-
-const onClear = () => {
-  platformIdQ.value = ''
-  nameQ.value = ''
-  enabledFilter.value = '__all__'
-  resource.search()
+function clearErrors() {
+  errors.platformId = ''
 }
 
-const onRefresh = () =>
-  Promise.all([resource.load(true), fetchLocalInfo()])
-
-/* ---------------- 检视器 ---------------- */
-const selected = ref<GbPlatform | null>(null)
-const creating = ref(false)
-
-const scrollerRef = ref<HTMLElement>()
-const sentinelRef = ref<HTMLElement>()
-
-const firstLoading = computed(
-  () => resource.loading.value && resource.items.value.length === 0,
-)
-
-const onRowClick = (row: GbPlatform) => {
-  creating.value = false
-  selected.value = row
-}
-const onCreate = () => {
-  selected.value = null
-  creating.value = true
-}
-const onCloseInspector = () => {
-  creating.value = false
-  selected.value = null
-}
-const onSaved = () => resource.search()
-const onCreated = () => {
-  creating.value = false
-  resource.search()
-}
-const onDeleted = (row: GbPlatform) => {
-  resource.removeWhere((item) => item.id === row.id)
-  selected.value = null
-  creating.value = false
+function openCreate() {
+  modalMode.value = 'create'
+  editingId.value = null
+  Object.assign(form, blankForm())
+  clearErrors()
+  modalOpen.value = true
 }
 
-/* ---------------- 生命周期 / observer ---------------- */
-let observer: IntersectionObserver | null = null
+function openEdit(row: GbPlatform) {
+  modalMode.value = 'edit'
+  editingId.value = row.id
+  Object.assign(form, {
+    platformId: row.platformId ?? '',
+    name: row.name ?? '',
+    enabled: row.enabled ?? 0,
+  })
+  clearErrors()
+  modalOpen.value = true
+}
 
-onMounted(async () => {
-  await Promise.all([resource.load(true), fetchLocalInfo()])
-  observer = new IntersectionObserver(
-    (entries) => {
-      if (entries[0].isIntersecting) resource.load(false)
-    },
-    { root: scrollerRef.value, rootMargin: '80px' },
-  )
-  if (sentinelRef.value) observer.observe(sentinelRef.value)
-})
+function validate() {
+  clearErrors()
+  if (!/^\d{20}$/.test(form.platformId.trim())) {
+    errors.platformId = '国标编码必须是 20 位数字'
+    return false
+  }
+  return true
+}
 
-onBeforeUnmount(() => {
-  observer?.disconnect()
-  if (debounceTimer) clearTimeout(debounceTimer)
-})
-
-watch(
-  () => resource.items.value,
-  (list) => {
-    if (selected.value) {
-      const fresh = list.find((r) => r.id === selected.value!.id)
-      if (fresh) selected.value = fresh
+async function submitForm() {
+  if (saving.value || !validate()) return
+  saving.value = true
+  try {
+    const payload = {
+      platformId: form.platformId.trim(),
+      name: form.name.trim(),
+      enabled: form.enabled,
     }
-  },
-)
+    if (modalMode.value === 'create') {
+      await saveGbPlatformApi(payload)
+      toast.success('已登记下级平台')
+    } else if (editingId.value) {
+      await updateGbPlatformApi({ id: editingId.value, ...payload })
+      toast.success('已保存')
+    }
+    modalOpen.value = false
+    void onRefresh()
+  } catch {
+    // 请求层已统一提示
+  } finally {
+    saving.value = false
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* 删除                                                                */
+/* ------------------------------------------------------------------ */
+const confirm = reactive({ open: false, loading: false, id: '', title: '', message: '' })
+
+function askDelete(row: GbPlatform) {
+  Object.assign(confirm, {
+    open: true,
+    loading: false,
+    id: row.id,
+    title: '删除下级平台',
+    message: `确定删除下级平台「${row.name || row.platformId}」的接入登记吗？`,
+  })
+}
+
+async function handleConfirm() {
+  if (confirm.loading) return
+  confirm.loading = true
+  try {
+    await deleteGbPlatformApi(confirm.id)
+    toast.success('已删除下级平台')
+    confirm.open = false
+    void onRefresh()
+  } catch {
+    // 请求层已统一提示
+  } finally {
+    confirm.loading = false
+  }
+}
+
+const rowActions = () => [
+  { key: 'edit', label: '编辑', icon: 'edit', tone: 'primary' as const },
+  { key: 'delete', label: '删除', icon: 'trash', tone: 'danger' as const },
+]
+function handleRowAction(row: GbPlatform, key: string) {
+  if (key === 'edit') openEdit(row)
+  else if (key === 'delete') askDelete(row)
+}
+
+onMounted(() => {
+  void Promise.all([reload(), fetchLocalInfo()])
+})
 </script>
 
+<template>
+  <div class="page list-page">
+    <!-- 筛选栏 -->
+    <section class="filter-bar card" aria-label="下级平台筛选">
+      <div class="filter-fields">
+        <div class="filter-field">
+          <span class="filter-field__label">国标编码</span>
+          <el-input
+            v-model="draft.platformId"
+            class="filter-input mono-input"
+            placeholder="请输入国标编码"
+            aria-label="搜索国标编码"
+            autocomplete="off"
+            clearable
+          />
+        </div>
+        <div class="filter-field">
+          <span class="filter-field__label">备注名</span>
+          <el-input
+            v-model="draft.name"
+            class="filter-input"
+            placeholder="请输入备注名"
+            aria-label="搜索备注名"
+            autocomplete="off"
+            clearable
+          />
+        </div>
+        <div class="filter-field">
+          <span class="filter-field__label">接入方式</span>
+          <el-select
+            v-model="draft.enabled"
+            class="filter-select"
+            placeholder="全部接入方式"
+            aria-label="按接入方式筛选"
+            clearable
+            filterable
+          >
+            <el-option label="允许接入" :value="1" />
+            <el-option label="禁止接入" :value="0" />
+          </el-select>
+        </div>
+      </div>
+      <div class="filter-controls">
+        <el-button type="primary" plain :disabled="loading || loadingMore" @click="applyFilters">
+          <template #icon><BaseIcon name="search" :size="15" /></template>
+          查询
+        </el-button>
+        <el-button :disabled="loading || loadingMore" @click="resetAll">
+          <template #icon><BaseIcon name="rotate-ccw" :size="15" /></template>
+          重置
+        </el-button>
+      </div>
+    </section>
+
+    <ListToolbar :actions="toolbarActions" label="下级平台列表操作" @action="handleToolbarAction">
+      <span class="toolbar-meta">
+        <el-button text size="small" @click="localInfoOpen = true">
+          <template #icon><BaseIcon name="info" :size="14" /></template>
+          本平台接入信息
+        </el-button>
+      </span>
+    </ListToolbar>
+
+    <BaseTable
+      ref="scrollRef"
+      :rows="rows"
+      :columns="columns"
+      :loading="loading"
+      :total="total"
+      :finished="finished"
+      :loading-more="loadingMore"
+      @load="loadMore"
+    >
+      <template #platformId="{ row }">
+        <IdentityCell icon="link" tone="violet" :title="row.platformId" :subtitle="row.name || ''" />
+      </template>
+      <template #name="{ row }">
+        {{ row.name || '—' }}
+      </template>
+      <template #enabled="{ row }">
+        <span class="tag-pill" :class="row.enabled === 1 ? 'tag-pill--success' : 'tag-pill--danger'">
+          {{ row.enabled === 1 ? '允许接入' : '禁止接入' }}
+        </span>
+      </template>
+      <template #createTime="{ row }">
+        <span class="cell-mono">{{ row.createTime || '—' }}</span>
+      </template>
+      <template #actions="{ row }">
+        <RowActions :actions="rowActions()" @action="(key: string) => handleRowAction(row, key)" />
+      </template>
+      <template #empty>
+        <EmptyState
+          :title="hasActiveFilters ? '没有找到匹配的下级平台' : '还没有登记下级平台'"
+          :description="
+            hasActiveFilters
+              ? '调整国标编码、备注名或接入方式后再试试。'
+              : '点击上方「新增」登记下级平台，控制其接入权限。'
+          "
+          icon="link"
+        >
+          <button v-if="hasActiveFilters" type="button" class="btn btn--soft btn--sm" @click="resetAll">
+            <BaseIcon name="rotate-ccw" :size="14" />
+            清空筛选条件
+          </button>
+        </EmptyState>
+      </template>
+    </BaseTable>
+
+    <!-- 本平台接入信息弹窗 -->
+    <BaseModal
+      v-model="localInfoOpen"
+      title="本平台接入信息"
+      subtitle="把本平台接入信息提供给下级管理员，下级平台按此信息向上注册"
+      width="520px"
+    >
+      <DetailList :rows="localRows" :columns="1" />
+      <template #footer>
+        <el-button plain @click="copyAllLocalInfo">
+          <template #icon><BaseIcon name="copy" :size="15" /></template>
+          复制全部
+        </el-button>
+        <el-button plain type="primary" @click="localInfoOpen = false">
+          <template #icon><BaseIcon name="close" :size="15" /></template>
+          关闭
+        </el-button>
+      </template>
+    </BaseModal>
+
+    <!-- 新增 / 编辑弹窗 -->
+    <BaseModal
+      v-model="modalOpen"
+      :title="modalTitle"
+      :subtitle="modalSubtitle"
+      width="560px"
+      :close-on-esc="!saving"
+      :show-close="!saving"
+    >
+      <el-form class="form-grid" label-position="top" @submit.prevent="submitForm">
+        <el-form-item required :error="errors.platformId">
+          <template #label><FormLabelTip label="国标编码" tip="20 位数字，登记后不可修改" /></template>
+          <el-input
+            v-model="form.platformId"
+            class="mono-input"
+            placeholder="20 位数字"
+            maxlength="20"
+            :disabled="modalMode === 'edit'"
+            clearable
+            @input="errors.platformId = ''"
+          />
+        </el-form-item>
+        <el-form-item label="备注名">
+          <el-input v-model="form.name" placeholder="可空，便于运维辨识" clearable />
+        </el-form-item>
+        <el-form-item label="接入方式">
+          <el-select v-model="form.enabled" clearable filterable>
+            <el-option label="允许接入" :value="1" />
+            <el-option label="禁止接入" :value="0" />
+          </el-select>
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <FormActions :saving="saving" @cancel="modalOpen = false" @save="submitForm" />
+      </template>
+    </BaseModal>
+
+    <ConfirmDialog
+      v-model="confirm.open"
+      :title="confirm.title"
+      :message="confirm.message"
+      confirm-text="确认删除"
+      tone="danger"
+      icon="trash"
+      :loading="confirm.loading"
+      @confirm="handleConfirm"
+    />
+  </div>
+</template>
+
 <style scoped>
-.inspector-enter-active,
-.inspector-leave-active {
-  transition:
-    opacity 0.18s ease,
-    transform 0.18s ease;
+.mono-input :deep(.el-input__inner) {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12.5px;
 }
-.inspector-enter-from,
-.inspector-leave-to {
-  opacity: 0;
-  transform: translateX(12px);
+.cell-mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12.5px;
+  color: var(--text-2);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 </style>

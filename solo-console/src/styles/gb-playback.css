@@ -1,0 +1,125 @@
+/* 历史回放弹窗专用样式：把模板用到的工具类手工整理成普通 CSS，不依赖 Tailwind。
+   全部限定在 .gb-playback 内，不污染全局。 */
+
+.gb-playback .flex { display: flex; }
+.gb-playback .grid { display: grid; }
+.gb-playback .flex-col { flex-direction: column; }
+.gb-playback .flex-1 { flex: 1 1 0%; }
+.gb-playback .shrink-0 { flex-shrink: 0; }
+.gb-playback .items-center { align-items: center; }
+.gb-playback .justify-between { justify-content: space-between; }
+.gb-playback .justify-center { justify-content: center; }
+.gb-playback .place-items-center { place-items: center; }
+.gb-playback .relative { position: relative; }
+.gb-playback .absolute { position: absolute; }
+.gb-playback .inset-0 { inset: 0; }
+.gb-playback .top-3 { top: 12px; }
+.gb-playback .right-0 { right: 0; }
+.gb-playback .right-3 { right: 12px; }
+.gb-playback .bottom-full { bottom: 100%; }
+.gb-playback .z-10 { z-index: 10; }
+.gb-playback .z-20 { z-index: 20; }
+
+.gb-playback .w-60 { width: 240px; }
+.gb-playback .w-3\.5 { width: 14px; }
+.gb-playback .w-4 { width: 16px; }
+.gb-playback .w-5 { width: 20px; }
+.gb-playback .w-8 { width: 32px; }
+.gb-playback .w-\[70px\] { width: 70px; }
+.gb-playback .w-full { width: 100%; }
+.gb-playback .w-px { width: 1px; }
+.gb-playback .h-1 { height: 4px; }
+.gb-playback .h-3\.5 { height: 14px; }
+.gb-playback .h-4 { height: 16px; }
+.gb-playback .h-5 { height: 20px; }
+.gb-playback .h-8 { height: 32px; }
+.gb-playback .h-10 { height: 40px; }
+.gb-playback .h-\[560px\] { height: 560px; }
+.gb-playback .size-8 { width: 32px; height: 32px; }
+.gb-playback .min-w-0 { min-width: 0; }
+.gb-playback .min-w-\[80px\] { min-width: 80px; }
+.gb-playback .min-w-\[120px\] { min-width: 120px; }
+.gb-playback .min-w-\[180px\] { min-width: 180px; }
+.gb-playback .min-w-\[200px\] { min-width: 200px; }
+.gb-playback .min-h-0 { min-height: 0; }
+.gb-playback .max-h-72 { max-height: 288px; }
+
+.gb-playback .gap-1 { gap: 4px; }
+.gb-playback .gap-2 { gap: 8px; }
+.gb-playback .gap-3 { gap: 12px; }
+.gb-playback .gap-4 { gap: 16px; }
+.gb-playback .gap-6 { gap: 24px; }
+.gb-playback .space-y-0\.5 > * + * { margin-top: 2px; }
+.gb-playback .space-y-1\.5 > * + * { margin-top: 6px; }
+.gb-playback .space-y-2 > * + * { margin-top: 8px; }
+.gb-playback .space-y-3 > * + * { margin-top: 12px; }
+.gb-playback .p-1 { padding: 4px; }
+.gb-playback .p-3 { padding: 12px; }
+.gb-playback .p-4 { padding: 16px; }
+.gb-playback .px-2 { padding-left: 8px; padding-right: 8px; }
+.gb-playback .px-2\.5 { padding-left: 10px; padding-right: 10px; }
+.gb-playback .px-3 { padding-left: 12px; padding-right: 12px; }
+.gb-playback .px-4 { padding-left: 16px; padding-right: 16px; }
+.gb-playback .py-1 { padding-top: 4px; padding-bottom: 4px; }
+.gb-playback .py-2 { padding-top: 8px; padding-bottom: 8px; }
+.gb-playback .py-3 { padding-top: 12px; padding-bottom: 12px; }
+.gb-playback .py-8 { padding-top: 32px; padding-bottom: 32px; }
+.gb-playback .pr-1 { padding-right: 4px; }
+.gb-playback .pr-3 { padding-right: 12px; }
+.gb-playback .mx-1 { margin-left: 4px; margin-right: 4px; }
+.gb-playback .mb-2 { margin-bottom: 8px; }
+.gb-playback .mt-2 { margin-top: 8px; }
+
+.gb-playback .border { border-width: 1px; border-style: solid; }
+.gb-playback .border-r { border-right-width: 1px; border-right-style: solid; }
+.gb-playback .border-border { border-color: var(--border); }
+.gb-playback .border-primary { border-color: var(--primary); }
+.gb-playback .hover\:border-primary\/50:hover { border-color: color-mix(in srgb, var(--primary) 50%, transparent); }
+.gb-playback .rounded { border-radius: 4px; }
+.gb-playback .rounded-sm { border-radius: 2px; }
+.gb-playback .rounded-md { border-radius: 6px; }
+
+.gb-playback .bg-black { background-color: #000; }
+.gb-playback .bg-card { background-color: var(--surface); }
+.gb-playback .bg-border { background-color: var(--border); }
+.gb-playback .bg-popover { background-color: var(--surface); }
+.gb-playback .bg-primary\/10 { background-color: var(--primary-soft); }
+.gb-playback .bg-accent { background-color: var(--surface-3); }
+.gb-playback .bg-neutral-100 { background-color: #f5f5f5; }
+.gb-playback .bg-neutral-900\/95 { background-color: rgb(23 23 23 / 95%); }
+.gb-playback .bg-red-50 { background-color: #fef2f2; }
+.gb-playback .bg-blue-50 { background-color: #eff6ff; }
+.gb-playback .backdrop-blur-sm { backdrop-filter: blur(4px); }
+.gb-playback .shadow-lg { box-shadow: 0 10px 15px -3px rgb(0 0 0 / 10%), 0 4px 6px -4px rgb(0 0 0 / 10%); }
+
+.gb-playback .text-xs { font-size: 12px; line-height: 16px; }
+.gb-playback .text-sm { font-size: 14px; line-height: 20px; }
+.gb-playback .leading-7 { line-height: 28px; }
+.gb-playback .font-medium { font-weight: 500; }
+.gb-playback .font-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+.gb-playback .tabular-nums { font-variant-numeric: tabular-nums; }
+.gb-playback .text-center { text-align: center; }
+.gb-playback .text-right { text-align: right; }
+.gb-playback .whitespace-nowrap { white-space: nowrap; }
+.gb-playback .break-all { word-break: break-all; }
+.gb-playback .text-white { color: #fff; }
+.gb-playback .text-neutral-400 { color: #a3a3a3; }
+.gb-playback .text-neutral-500 { color: #737373; }
+.gb-playback .text-muted-foreground { color: var(--text-3); }
+.gb-playback .text-foreground { color: var(--text-1); }
+.gb-playback .text-foreground\/70 { color: color-mix(in srgb, var(--text-1) 70%, transparent); }
+.gb-playback .text-primary { color: var(--primary); }
+.gb-playback .text-blue-600 { color: #2563eb; }
+.gb-playback .text-red-600 { color: #dc2626; }
+.gb-playback .text-red-500 { color: #ef4444; }
+.gb-playback .text-green-500 { color: #22c55e; }
+.gb-playback .text-blue-500 { color: #3b82f6; }
+.gb-playback .text-yellow-500 { color: #eab308; }
+
+.gb-playback .cursor-pointer { cursor: pointer; }
+.gb-playback .accent-primary { accent-color: var(--primary); }
+.gb-playback .overflow-hidden { overflow: hidden; }
+.gb-playback .overflow-y-auto { overflow-y: auto; }
+.gb-playback .transition-colors { transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease; }
+.gb-playback .hover\:bg-accent:hover { background-color: var(--surface-3); }
+.gb-playback .disabled\:opacity-40:disabled { opacity: 0.4; }

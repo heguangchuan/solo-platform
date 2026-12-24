@@ -121,6 +121,8 @@ const ptzText = (c: GbDeviceChannel) =>
 /* ------------------------------------------------------------------ */
 const detailOpen = ref(false)
 const detailChannel = ref<GbDeviceChannel | null>(null)
+const playOpen = ref(false)
+const playChannel = ref<GbDeviceChannel | null>(null)
 
 const detailRows = computed<DetailRow[]>(() => {
   const c = detailChannel.value
@@ -152,6 +154,11 @@ function openDetail(row: GbDeviceChannel) {
   detailOpen.value = true
 }
 
+function openPlay(row: GbDeviceChannel) {
+  playChannel.value = row
+  playOpen.value = true
+}
+
 function onRecordChanged(
   id: string,
   streamId: string | undefined,
@@ -165,6 +172,10 @@ function onRecordChanged(
   if (detailChannel.value?.id === id) {
     detailChannel.value.recordStreamId = streamId
     detailChannel.value.recordStatus = status
+  }
+  if (playChannel.value?.id === id) {
+    playChannel.value.recordStreamId = streamId
+    playChannel.value.recordStatus = status
   }
 }
 
@@ -355,14 +366,22 @@ async function handleConfirm() {
 /* ------------------------------------------------------------------ */
 /* 行内操作                                                            */
 /* ------------------------------------------------------------------ */
-const rowActions = () => [
+const rowActions = (row: GbDeviceChannel) => [
   { key: 'detail', label: '详情', icon: 'eye', tone: 'primary' as const },
+  {
+    key: 'play',
+    label: '播放',
+    icon: 'play',
+    tone: 'primary' as const,
+    disabled: row.parental === 1,
+  },
   { key: 'edit', label: '编辑', icon: 'edit', tone: 'primary' as const },
   { key: 'delete', label: '删除', icon: 'trash', tone: 'danger' as const },
 ]
 
 function handleRowAction(row: GbDeviceChannel, key: string) {
   if (key === 'detail') openDetail(row)
+  else if (key === 'play') openPlay(row)
   else if (key === 'edit') openEdit(row)
   else if (key === 'delete') askDelete(row)
 }
@@ -539,7 +558,7 @@ onMounted(() => {
         <span class="cell-mono">{{ row.createTime || '—' }}</span>
       </template>
       <template #actions="{ row }">
-        <RowActions :actions="rowActions()" @action="(key: string) => handleRowAction(row, key)" />
+        <RowActions :actions="rowActions(row)" @action="(key: string) => handleRowAction(row, key)" />
       </template>
       <template #empty>
         <EmptyState
@@ -559,32 +578,37 @@ onMounted(() => {
       </template>
     </BaseTable>
 
-    <!-- 详情弹窗 -->
+    <!-- 详情弹窗（只读） -->
     <BaseModal
       v-model="detailOpen"
       :title="detailChannel ? displayName(detailChannel) : '通道详情'"
-      :subtitle="detailChannel?.parental === 1 ? '分组目录信息' : '通道资料、实时预览、云端录制与回放'"
+      :subtitle="detailChannel?.parental === 1 ? '分组目录信息' : '通道资料与目录上报信息'"
       width="720px"
     >
-      <div v-if="detailChannel" class="channel-detail">
-        <GbChannelPlayPanel
-          :channel="detailChannel"
-          @record-changed="onRecordChanged"
-        />
-        <DetailList :rows="detailRows" :columns="2" />
-      </div>
+      <DetailList :rows="detailRows" :columns="2" />
       <template #footer>
-        <el-button
-          v-if="detailChannel"
-          plain
-          type="danger"
-          :disabled="detailChannel.parental === 1"
-          @click="askDelete(detailChannel)"
-        >
-          <template #icon><BaseIcon name="trash" :size="15" /></template>
-          删除
-        </el-button>
         <el-button plain type="primary" @click="detailOpen = false">
+          <template #icon><BaseIcon name="close" :size="15" /></template>
+          关闭
+        </el-button>
+      </template>
+    </BaseModal>
+
+    <!-- 播放弹窗（实时预览 / 回放 / 大窗口监控 / 云端录制） -->
+    <BaseModal
+      v-model="playOpen"
+      :title="playChannel ? `播放 · ${displayName(playChannel)}` : '通道播放'"
+      subtitle="实时点播、录像回放、大窗口监控与云端录制"
+      width="720px"
+      @update:model-value="(v: boolean) => { if (!v) playChannel = null }"
+    >
+      <GbChannelPlayPanel
+        v-if="playChannel"
+        :channel="playChannel"
+        @record-changed="onRecordChanged"
+      />
+      <template #footer>
+        <el-button plain type="primary" @click="playOpen = false">
           <template #icon><BaseIcon name="close" :size="15" /></template>
           关闭
         </el-button>
@@ -706,11 +730,5 @@ onMounted(() => {
   color: var(--text-2);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
-}
-
-.channel-detail {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
 }
 </style>

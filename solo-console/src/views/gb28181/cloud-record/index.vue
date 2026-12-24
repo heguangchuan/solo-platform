@@ -91,6 +91,7 @@ function fmtSize(bytes?: number | null) {
 /* ------------------------------------------------------------------ */
 const detailOpen = ref(false)
 const detailFile = ref<GbRecordFile | null>(null)
+const playOpen = ref(false)
 const playUrl = ref('')
 const urlLoading = ref(false)
 const urlError = ref('')
@@ -128,16 +129,21 @@ async function loadPlayUrl(id: string) {
 function openDetail(row: GbRecordFile) {
   detailFile.value = row
   detailOpen.value = true
+}
+
+function openPlay(row: GbRecordFile) {
+  detailFile.value = row
   playUrl.value = ''
   urlError.value = ''
+  playOpen.value = true
   if (row.status === 1) void loadPlayUrl(row.id)
 }
 
-async function downloadRecord() {
-  const f = detailFile.value
-  if (!f) return
+async function downloadRecord(row: GbRecordFile) {
   try {
-    const url = playUrl.value || (await getCloudRecordUrlApi(f.id)).data
+    const url = playUrl.value && detailFile.value?.id === row.id
+      ? playUrl.value
+      : (await getCloudRecordUrlApi(row.id)).data
     const link = document.createElement('a')
     link.href = url
     link.download = ''
@@ -169,7 +175,10 @@ async function handleConfirm() {
     await deleteCloudRecordApi(confirm.recordId)
     toast.success('录像已删除', '云端文件与列表记录已同步清理。')
     confirm.open = false
-    if (detailFile.value?.id === confirm.recordId) detailOpen.value = false
+    if (detailFile.value?.id === confirm.recordId) {
+      detailOpen.value = false
+      playOpen.value = false
+    }
     void reload()
   } catch {
     // 请求层已统一提示
@@ -181,13 +190,29 @@ async function handleConfirm() {
 /* ------------------------------------------------------------------ */
 /* 行内操作                                                            */
 /* ------------------------------------------------------------------ */
-const rowActions = () => [
+const rowActions = (row: GbRecordFile) => [
   { key: 'detail', label: '详情', icon: 'eye', tone: 'primary' as const },
+  {
+    key: 'play',
+    label: '回放',
+    icon: 'play',
+    tone: 'primary' as const,
+    disabled: row.status !== 1,
+  },
+  {
+    key: 'download',
+    label: '下载',
+    icon: 'download',
+    tone: 'primary' as const,
+    disabled: row.status !== 1,
+  },
   { key: 'delete', label: '删除', icon: 'trash', tone: 'danger' as const },
 ]
 
 function handleRowAction(row: GbRecordFile, key: string) {
   if (key === 'detail') openDetail(row)
+  else if (key === 'play') openPlay(row)
+  else if (key === 'download') void downloadRecord(row)
   else if (key === 'delete') askDelete(row)
 }
 
@@ -325,7 +350,7 @@ onMounted(() => {
         <span class="cell-mono">{{ row.createTime || '—' }}</span>
       </template>
       <template #actions="{ row }">
-        <RowActions :actions="rowActions()" @action="(key: string) => handleRowAction(row, key)" />
+        <RowActions :actions="rowActions(row)" @action="(key: string) => handleRowAction(row, key)" />
       </template>
       <template #empty>
         <EmptyState
@@ -345,55 +370,68 @@ onMounted(() => {
       </template>
     </BaseTable>
 
-    <!-- 详情 / 回放弹窗 -->
+    <!-- 只读详情弹窗 -->
     <BaseModal
       v-model="detailOpen"
       title="录像详情"
-      subtitle="在线回放与录像文件信息，播放地址 1 小时内有效。"
-      width="760px"
+      subtitle="录像文件基础信息"
+      width="660px"
     >
-      <div class="record-detail">
-        <div v-if="detailFile?.status === 1" class="record-player">
-          <div v-if="urlError" class="record-player__error">{{ urlError }}</div>
-          <div v-else-if="urlLoading" class="record-player__loading">正在获取播放地址…</div>
-          <video
-            v-else-if="playUrl"
-            :src="playUrl"
-            controls
-            autoplay
-            class="record-player__video"
-          />
-          <div v-else class="record-player__empty">
-            <el-button plain type="primary" @click="detailFile && loadPlayUrl(detailFile.id)">
-              <template #icon><BaseIcon name="play" :size="15" /></template>
-              加载播放地址
-            </el-button>
-          </div>
-        </div>
+      <DetailList :rows="detailRows" :columns="2">
+        <template #status>
+          <span
+            v-if="detailFile"
+            class="tag-pill"
+            :class="`tag-pill--${statusTone(detailFile.status)}`"
+          >
+            {{ statusLabel(detailFile.status) }}
+          </span>
+        </template>
+      </DetailList>
+      <template #footer>
+        <el-button plain @click="detailOpen = false">
+          <template #icon><BaseIcon name="close" :size="15" /></template>
+          关闭
+        </el-button>
+      </template>
+    </BaseModal>
 
-        <DetailList :rows="detailRows" :columns="2">
-          <template #status>
-            <span
-              v-if="detailFile"
-              class="tag-pill"
-              :class="`tag-pill--${statusTone(detailFile.status)}`"
-            >
-              {{ statusLabel(detailFile.status) }}
-            </span>
-          </template>
-        </DetailList>
+    <!-- 独立回放弹窗 -->
+    <BaseModal
+      v-model="playOpen"
+      :title="detailFile ? `录像回放 · ${detailFile.channelName || detailFile.channelId || '录像'}` : '录像回放'"
+      subtitle="在线回放，播放地址 1 小时内有效。"
+      width="760px"
+      @update:model-value="(v: boolean) => { if (!v) playUrl = '' }"
+    >
+      <div class="record-player">
+        <div v-if="urlError" class="record-player__error">{{ urlError }}</div>
+        <div v-else-if="urlLoading" class="record-player__loading">正在获取播放地址…</div>
+        <video
+          v-else-if="playUrl"
+          :src="playUrl"
+          controls
+          autoplay
+          class="record-player__video"
+        />
+        <div v-else class="record-player__empty">
+          <el-button plain type="primary" @click="detailFile && loadPlayUrl(detailFile.id)">
+            <template #icon><BaseIcon name="play" :size="15" /></template>
+            加载播放地址
+          </el-button>
+        </div>
       </div>
       <template #footer>
         <el-button
           v-if="detailFile?.status === 1"
           plain
           type="primary"
-          @click="downloadRecord"
+          @click="detailFile && downloadRecord(detailFile)"
         >
           <template #icon><BaseIcon name="download" :size="15" /></template>
           下载
         </el-button>
-        <el-button plain @click="detailOpen = false">
+        <el-button plain @click="playOpen = false">
           <template #icon><BaseIcon name="close" :size="15" /></template>
           关闭
         </el-button>
@@ -426,12 +464,6 @@ onMounted(() => {
   color: var(--text-2);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
-}
-
-.record-detail {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
 }
 
 .record-player {
