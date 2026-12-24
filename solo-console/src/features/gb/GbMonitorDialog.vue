@@ -45,12 +45,6 @@ import type {
 
 const props = defineProps<{
   channel?: GbDeviceChannel
-  /**
-   * 复用已有流模式：同一路流已被其他观看者（如检视器小预览）点播。
-   * - start 时直接取共享流地址（不触发 stop→start 竞态）
-   * - 关闭弹窗不调用 stop，避免切断其他观看者；流的释放由后端引用计数决定
-   */
-  reuseStream?: boolean
 }>()
 const open = defineModel<boolean>('open', { default: false })
 
@@ -76,8 +70,6 @@ const isPlaying = ref(false)
 const currentStream = ref('streamnumber:1')
 const transport = ref<'UDP' | 'TCP-passive' | 'TCP-active'>('TCP-passive')
 let session: { streamId: string } | null = null
-/** 当前会话是否由本弹窗新建；复用模式接入的共享流不归本弹窗释放 */
-let ownsSession = false
 /** 进行中的点播请求，用于「停止」时中断 */
 let abortController: AbortController | null = null
 
@@ -111,7 +103,6 @@ const resetToIdle = () => {
   abortController?.abort()
   abortController = null
   session = null
-  ownsSession = false
   playUrl.value = ''
   loading.value = false
   isPlaying.value = false
@@ -141,7 +132,6 @@ const start = async () => {
       return
     }
     session = data
-    ownsSession = !props.reuseStream
     // 地址变化交给 :src 监听内部切换；地址未变（如刷新）则命令式强制重拉
     if (url === playUrl.value) playerRef.value?.play?.(url)
     else playUrl.value = url
@@ -158,12 +148,11 @@ const start = async () => {
   }
 }
 
-/** 关闭弹窗：本地复位；自有会话才通知后端停止，共享流不停止 */
+/** 关闭弹窗：本地复位并通知后端停止点播 */
 const teardown = () => {
   const s = session
-  const owned = ownsSession
   resetToIdle()
-  if (s && owned) stopGbPlayApi({ streamId: s.streamId }).catch(() => {})
+  if (s) stopGbPlayApi({ streamId: s.streamId }).catch(() => {})
 }
 
 /** 工具栏「停止」：仅恢复到空闲界面，不调用流媒体停止接口 */
@@ -172,12 +161,9 @@ const onStop = () => resetToIdle()
 const restart = async () => {
   if (loading.value) return
   const s = session
-  const owned = ownsSession
   session = null
-  ownsSession = false
   isPlaying.value = false
-  // 共享流只在本地断开，不发 stop；重新 start 后会话仍不归本弹窗所有
-  if (s && owned) await stopGbPlayApi({ streamId: s.streamId }).catch(() => {})
+  if (s) await stopGbPlayApi({ streamId: s.streamId }).catch(() => {})
   // 不置空 playUrl：保持 GbPlayer 挂载，切码流/收流时不退出全屏；新地址返回后由 src 监听内部切换
   await start()
 }

@@ -22,7 +22,9 @@ import IdentityCell from '@/components/aura/IdentityCell.vue'
 import ListToolbar from '@/components/aura/ListToolbar.vue'
 import RowActions from '@/components/aura/RowActions.vue'
 import { usePaginatedList } from '@/composables/usePaginatedList'
-import GbChannelPlayPanel from '@/features/gb/GbChannelPlayPanel.vue'
+import GbMonitorDialog from '@/features/gb/GbMonitorDialog.vue'
+import GbChannelRecordPanel from '@/features/gb/GbChannelRecordPanel.vue'
+import GbPlaybackDialog from '@/features/gb/GbPlaybackDialog.vue'
 
 const columns = [
   { key: 'name', label: '通道信息' },
@@ -123,6 +125,10 @@ const detailOpen = ref(false)
 const detailChannel = ref<GbDeviceChannel | null>(null)
 const playOpen = ref(false)
 const playChannel = ref<GbDeviceChannel | null>(null)
+const playbackOpen = ref(false)
+const playbackChannel = ref<GbDeviceChannel | null>(null)
+const recordOpen = ref(false)
+const recordChannel = ref<GbDeviceChannel | null>(null)
 
 const detailRows = computed<DetailRow[]>(() => {
   const c = detailChannel.value
@@ -159,23 +165,27 @@ function openPlay(row: GbDeviceChannel) {
   playOpen.value = true
 }
 
+function openPlayback(row: GbDeviceChannel) {
+  playbackChannel.value = row
+  playbackOpen.value = true
+}
+
+function openRecord(row: GbDeviceChannel) {
+  recordChannel.value = row
+  recordOpen.value = true
+}
+
 function onRecordChanged(
   id: string,
   streamId: string | undefined,
   status: GbDeviceChannel['recordStatus'],
 ) {
-  const channel = rows.value.find((item) => item.id === id)
-  if (channel) {
-    channel.recordStreamId = streamId
-    channel.recordStatus = status
-  }
-  if (detailChannel.value?.id === id) {
-    detailChannel.value.recordStreamId = streamId
-    detailChannel.value.recordStatus = status
-  }
-  if (playChannel.value?.id === id) {
-    playChannel.value.recordStreamId = streamId
-    playChannel.value.recordStatus = status
+  const targets = [rows.value.find((item) => item.id === id), recordChannel.value]
+  for (const channel of targets) {
+    if (channel?.id === id) {
+      channel.recordStreamId = streamId
+      channel.recordStatus = status
+    }
   }
 }
 
@@ -375,6 +385,20 @@ const rowActions = (row: GbDeviceChannel) => [
     tone: 'primary' as const,
     disabled: row.parental === 1,
   },
+  {
+    key: 'playback',
+    label: '回放',
+    icon: 'clock',
+    tone: 'primary' as const,
+    disabled: row.parental === 1,
+  },
+  {
+    key: 'record',
+    label: '录制',
+    icon: 'circle',
+    tone: 'primary' as const,
+    disabled: row.parental === 1,
+  },
   { key: 'edit', label: '编辑', icon: 'edit', tone: 'primary' as const },
   { key: 'delete', label: '删除', icon: 'trash', tone: 'danger' as const },
 ]
@@ -382,6 +406,8 @@ const rowActions = (row: GbDeviceChannel) => [
 function handleRowAction(row: GbDeviceChannel, key: string) {
   if (key === 'detail') openDetail(row)
   else if (key === 'play') openPlay(row)
+  else if (key === 'playback') openPlayback(row)
+  else if (key === 'record') openRecord(row)
   else if (key === 'edit') openEdit(row)
   else if (key === 'delete') askDelete(row)
 }
@@ -594,21 +620,35 @@ onMounted(() => {
       </template>
     </BaseModal>
 
-    <!-- 播放弹窗（实时预览 / 回放 / 大窗口监控 / 云端录制） -->
+    <!-- 播放弹窗（实时点播 / 码流切换 / 云台控制 / 预置位 / 巡航） -->
+    <GbMonitorDialog
+      v-if="playChannel"
+      v-model:open="playOpen"
+      :channel="playChannel"
+    />
+
+    <!-- 回放弹窗（历史录像查询与播放） -->
+    <GbPlaybackDialog
+      v-if="playbackChannel"
+      v-model:open="playbackOpen"
+      :channel="playbackChannel"
+    />
+
+    <!-- 录制弹窗（云端录制开启 / 停止） -->
     <BaseModal
-      v-model="playOpen"
-      :title="playChannel ? `播放 · ${displayName(playChannel)}` : '通道播放'"
-      subtitle="实时点播、录像回放、大窗口监控与云端录制"
-      width="720px"
-      @update:model-value="(v: boolean) => { if (!v) playChannel = null }"
+      v-model="recordOpen"
+      :title="recordChannel ? `录制 · ${displayName(recordChannel)}` : '云端录制'"
+      subtitle="对该通道开启或停止云端录制"
+      width="480px"
+      @update:model-value="(v: boolean) => { if (!v) recordChannel = null }"
     >
-      <GbChannelPlayPanel
-        v-if="playChannel"
-        :channel="playChannel"
+      <GbChannelRecordPanel
+        v-if="recordChannel"
+        :channel="recordChannel"
         @record-changed="onRecordChanged"
       />
       <template #footer>
-        <el-button plain type="primary" @click="playOpen = false">
+        <el-button plain @click="recordOpen = false">
           <template #icon><BaseIcon name="close" :size="15" /></template>
           关闭
         </el-button>
