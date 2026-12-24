@@ -245,10 +245,20 @@ onMounted(() => {
         />
       </template>
       <template #deviceName="{ row }">
-        {{ row.deviceName || row.deviceId || '—' }}
+        <IdentityCell
+          icon="monitor"
+          tone="sky"
+          :title="row.deviceName || row.deviceId || '—'"
+          :subtitle="row.deviceName ? row.deviceId || '' : ''"
+        />
       </template>
       <template #channelName="{ row }">
-        {{ row.channelName || row.channelId || '—' }}
+        <IdentityCell
+          icon="play"
+          tone="violet"
+          :title="row.channelName || row.channelId || '—'"
+          :subtitle="row.channelName ? row.channelId || '' : ''"
+        />
       </template>
       <template #clientIp="{ row }">
         <span class="cell-mono">{{ row.clientIp || '—' }}</span>
