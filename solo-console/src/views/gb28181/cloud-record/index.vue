@@ -20,6 +20,8 @@ import { usePaginatedList } from '@/composables/usePaginatedList'
 
 const columns = [
   { key: 'channelName', label: '录像信息' },
+  { key: 'deviceId', label: '设备编码' },
+  { key: 'channelId', label: '通道编码' },
   { key: 'startTime', label: '开始时间' },
   { key: 'endTime', label: '结束时间' },
   { key: 'duration', label: '录像时长' },
@@ -325,9 +327,15 @@ onMounted(() => {
         <IdentityCell
           icon="play"
           tone="violet"
-          :title="row.channelName || row.channelId || '录像文件'"
-          :subtitle="row.deviceName || row.deviceId || ''"
+          :title="row.channelName || '录像文件'"
+          :subtitle="row.deviceName || ''"
         />
+      </template>
+      <template #deviceId="{ row }">
+        <span class="cell-mono">{{ row.deviceId || '—' }}</span>
+      </template>
+      <template #channelId="{ row }">
+        <span class="cell-mono">{{ row.channelId || '—' }}</span>
       </template>
       <template #startTime="{ row }">
         <span class="cell-mono">{{ row.startTime || '—' }}</span>
