@@ -24,8 +24,6 @@ export {
   IconRoute as Route,
   IconPlus as Plus,
   IconPlayerStopFilled as Square,
-  IconZoomInArea as BoxSelect,
-  IconZoomOutArea as BoxSelectMinus,
   IconDownload as Download,
   IconSearch as Search,
   IconRefresh as RefreshCw,
