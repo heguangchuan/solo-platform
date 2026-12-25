@@ -122,15 +122,25 @@ public class GbInviteSessionServiceImpl implements GbInviteSessionService {
     public List<GbInviteSession> listAllActive() {
         Set<String> streamIds = redisTemplate.opsForSet().members(GbRedisKeys.INVITE_ALL_ACTIVE);
         if (streamIds == null || streamIds.isEmpty()) return Collections.emptyList();
-        List<GbInviteSession> out = new ArrayList<>(streamIds.size());
-        for (String id : streamIds) {
-            GbInviteSession s = getByStreamId(id);
+        // 先固定顺序，保证 keys 与 MGET 结果一一对应
+        List<String> ids = new ArrayList<>(streamIds);
+        List<String> keys = ids.stream().map(id -> GbRedisKeys.INVITE_SESSION + id).toList();
+        // 一次 MGET 批量取回全部会话主体，避免逐条 GET 的 N+1 往返
+        List<String> jsons = redisTemplate.opsForValue().multiGet(keys);
+        List<GbInviteSession> out = new ArrayList<>(ids.size());
+        List<String> stale = new ArrayList<>();
+        for (int i = 0; i < ids.size(); i++) {
+            String json = jsons == null ? null : jsons.get(i);
+            GbInviteSession s = json == null ? null : fromJson(json);
             if (s != null) {
                 out.add(s);
             } else {
                 // 全集里的 id 主体不存在，顺手清扫
-                redisTemplate.opsForSet().remove(GbRedisKeys.INVITE_ALL_ACTIVE, id);
+                stale.add(ids.get(i));
             }
+        }
+        if (!stale.isEmpty()) {
+            redisTemplate.opsForSet().remove(GbRedisKeys.INVITE_ALL_ACTIVE, stale.toArray());
         }
         return out;
     }
