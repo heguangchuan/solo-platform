@@ -84,13 +84,14 @@ let session: {
   streamNumber?: string
 } | null = null
 /** 进行中的点播请求，用于「停止」时中断 */
+let requestId = ''
 let abortController: AbortController | null = null
 
 /** 播放器拉流失败时，用已获取的会话信息构造链路诊断 */
 function buildPlayerFailure(
   reason: string,
   title: string,
-  advice: string[],
+  advice: string,
   s: typeof session = session,
 ): PlayDiagnosis {
   const c = props.channel
@@ -102,6 +103,7 @@ function buildPlayerFailure(
     lowerPlatform: false,
     lowerPlatformName: null,
     trace: {
+      requestId,
       deviceId: c?.deviceId,
       channelId: c?.channelId,
       streamId: s?.streamId,
@@ -152,13 +154,14 @@ const resetToIdle = () => {
 }
 
 const start = async () => {
-  if (!props.channel || loading.value) return
+  if (!open.value || !props.channel || loading.value) return
   loading.value = true
   failure.value = null
   abortController?.abort()
   const controller = new AbortController()
   abortController = controller
   try {
+    requestId = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('')
     const { data } = await startGbPlayApi(
       {
         deviceId: props.channel.deviceId ?? '',
@@ -166,6 +169,7 @@ const start = async () => {
         transport: transport.value,
         streamNumber: currentStream.value || undefined,
       },
+      requestId,
       controller.signal,
     )
     // 请求返回期间已被中断（手动停止/关闭弹窗）：丢弃结果
@@ -174,9 +178,10 @@ const start = async () => {
     if (!url) {
       resetToIdle()
       failure.value = buildPlayerFailure(
-        '点播接口未返回可用的播放地址，流媒体可能未就绪。',
-        '未获取到播放地址',
-        ['稍后点击「重新点播」重试', '按下方链路 ID 在服务端日志中检索点播过程'],
+        '视频暂时没有准备好。',
+        '视频暂不可用',
+        '请稍后重试。',
+        data,
       )
       return
     }
@@ -186,16 +191,23 @@ const start = async () => {
     else playUrl.value = url
   } catch (e) {
     // 主动中断：不处理
+    if (abortController !== controller) return
     if (e instanceof Error && e.name === 'CanceledError') return
     const diagnosis = e instanceof DiagnosedError ? e.diagnosis : undefined
     resetToIdle()
     if (diagnosis) {
-      failure.value = diagnosis
+      failure.value = { ...diagnosis, trace: { requestId, ...diagnosis.trace } }
+    } else if (e instanceof Error && 'code' in e && (e.code === 'ECONNABORTED' || e.code === 'ETIMEDOUT')) {
+      failure.value = buildPlayerFailure(
+        '平台未在规定时间内返回播放结果。',
+        '等待播放结果超时',
+        '请确认设备或下级平台在线后重试。',
+      )
     } else {
       failure.value = buildPlayerFailure(
-        e instanceof Error ? e.message : String(e),
-        '点播请求失败',
-        ['检查网络连接与服务端状态', '按下方链路 ID 在服务端日志中检索详细原因', '稍后重试'],
+        '暂时未能获取播放结果。',
+        '无法开始播放',
+        '请稍后重试，若仍失败请向管理员提供链路 ID。',
       )
     }
   } finally {
@@ -227,34 +239,18 @@ const restart = async () => {
   await start()
 }
 
-watch(open, (v) => {
-  if (v) {
-    void start()
-    void fetchPresets()
-    void fetchCruises()
-  } else {
-    teardown()
-    presets.value = []
-    cruises.value = []
-    cruisePoints.value = []
-  }
-})
 
 /* ---------------- 播放器事件 ---------------- */
 /* 后端已返回播放地址但浏览器拉流失败/超时/断流：会话信息仍可用于链路排查 */
 
-const onPlayerError = (reason?: string) => {
+const onPlayerError = () => {
   if (!session && !playUrl.value) return
   const s = session
   resetToIdle()
   failure.value = buildPlayerFailure(
-    reason && reason !== 'undefined' ? '播放器报错：' + reason : '播放器无法解码或拉取该视频流。',
-    '播放器拉流失败',
-    [
-      '检查浏览器到流媒体节点的播放端口（WS-FLV / HTTP-FLV）是否可达、是否被代理或防火墙拦截',
-      '尝试切换传输模式（UDP / TCP-passive / TCP-active）与码流档位后重新点播',
-      '若设备/下级平台实际未推流，请查看服务端点播诊断与下方链路 ID',
-    ],
+    '视频连接异常或浏览器不支持当前视频格式。',
+    '视频无法播放',
+    '请检查网络或切换清晰度后重试。',
     s,
   )
 }
@@ -263,13 +259,9 @@ const onPlayerTimeout = () => {
   const s = session
   resetToIdle()
   failure.value = buildPlayerFailure(
-    '浏览器在超时时间内未收到首帧视频数据。',
+    '等待时间过长，仍未显示画面。',
     '播放器加载超时',
-    [
-      '检查浏览器网络与流媒体节点连通性',
-      '尝试切换传输模式或码流档位后重新点播',
-      '按下方链路 ID 在服务端日志中确认流是否真正就绪',
-    ],
+    '请检查网络连接后重试。',
     s,
   )
 }
@@ -278,13 +270,9 @@ const onStreamEnd = () => {
   const s = session
   resetToIdle()
   failure.value = buildPlayerFailure(
-    '视频流已中断，播放器停止拉流。',
-    '视频流已断开',
-    [
-      '检查设备/下级平台是否掉线或主动停止推流',
-      '检查网络稳定性与流媒体节点状态',
-      '点击「重新点播」再次拉流',
-    ],
+    '视频传输已停止。',
+    '播放已中断',
+    '请确认设备在线后重试。',
     s,
   )
 }
@@ -529,6 +517,16 @@ const onCruiseStop = async (id: string) => {
 
 /* ---------------- 录制 ---------------- */
 /* 文件由 Jessibuca 在停止录制时自动下载到浏览器默认下载目录 */
+watch([open, () => props.channel?.id], ([visible, id]) => {
+  teardown()
+  presets.value = []
+  cruises.value = []
+  cruisePoints.value = []
+  if (!visible || id == null) return
+  void start()
+  void fetchPresets()
+  void fetchCruises()
+}, { immediate: true })
 </script>
 
 <template>
@@ -599,6 +597,7 @@ const onCruiseStop = async (id: string) => {
             v-else-if="failure"
             :diagnosis="failure"
             @retry="restart"
+            @close="open = false"
           />
 
           <!-- 空闲态：不遮挡工具栏，可用刷新按钮重新点播 -->

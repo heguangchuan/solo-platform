@@ -120,7 +120,7 @@ public class SipProcessorObserver implements SipListener {
             SipSubscribeEvent event = sipSubscribe.get(key);
             if (event != null) {
                 boolean isOk = (status >= Response.OK && status < Response.MULTIPLE_CHOICES)
-                        || status == Response.UNAUTHORIZED;
+                        || (status == Response.UNAUTHORIZED && !"INVITE".equalsIgnoreCase(method));
                 try {
                     if (isOk && event.getOnOk() != null) {
                         event.getOnOk().accept(responseEvent);

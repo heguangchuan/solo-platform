@@ -56,7 +56,7 @@ public class GbViewRecordServiceImpl implements GbViewRecordService {
         Long exists = viewRecordMapper.selectCount(new LambdaQueryWrapper<GbViewRecord>()
                 .eq(GbViewRecord::getSessionId, record.getSessionId()));
         if (exists != null && exists > 0) {
-            log.info("[{}] 会话已登记，忽略重复 on_play sessionId={}", LOG_TAG, record.getSessionId());
+            log.info("[{}] 会话已登记，忽略重复 on_play requestId={} sessionId={}", LOG_TAG, record.getRequestId(), record.getSessionId());
             return;
         }
         record.setId(null);
@@ -68,11 +68,11 @@ public class GbViewRecordServiceImpl implements GbViewRecordService {
             viewRecordMapper.insert(record);
         } catch (DuplicateKeyException e) {
             // 并发重推时查重窗口撞车，按幂等命中处理
-            log.info("[{}] 会话唯一索引冲突，忽略 sessionId={}", LOG_TAG, record.getSessionId());
+            log.info("[{}] 会话唯一索引冲突，忽略 requestId={} sessionId={}", LOG_TAG, record.getRequestId(), record.getSessionId());
             return;
         }
-        log.info("[{}] 开始记录 sessionId={} 流ID:{} 观看者:{}#{}",
-                LOG_TAG, record.getSessionId(), record.getStreamId(),
+        log.info("[{}] 开始记录 requestId={} sessionId={} 流ID:{} 观看者:{}#{}",
+                LOG_TAG, record.getRequestId(), record.getSessionId(), record.getStreamId(),
                 record.getActorType(), record.getActorId());
     }
 
@@ -89,8 +89,8 @@ public class GbViewRecordServiceImpl implements GbViewRecordService {
             return;
         }
         if (!Integer.valueOf(GbViewRecord.STATUS_OPEN).equals(record.getStatus())) {
-            log.info("[{}] 会话已闭合，忽略重复回调 sessionId={} status={}",
-                    LOG_TAG, sessionId, record.getStatus());
+            log.info("[{}] 会话已闭合，忽略重复回调 requestId={} sessionId={} status={}",
+                    LOG_TAG, record.getRequestId(), sessionId, record.getStatus());
             return;
         }
         doClose(record, durationSec, totalBytes, reason);
@@ -137,8 +137,8 @@ public class GbViewRecordServiceImpl implements GbViewRecordService {
         double estimated = Duration.between(record.getStartTime(), end).toMillis() / 1000.0;
         double duration = zlmDuration != null && zlmDuration > 0 ? zlmDuration : Math.max(0, estimated);
         if (zlmDuration != null && zlmDuration > 0 && Math.abs(estimated - zlmDuration) > DURATION_DRIFT_SECONDS) {
-            log.warn("[{}] 时长偏差较大 sessionId={} zlm={}s 估算={}s",
-                    LOG_TAG, record.getSessionId(), zlmDuration, estimated);
+            log.warn("[{}] 时长偏差较大 requestId={} sessionId={} zlm={}s 估算={}s",
+                    LOG_TAG, record.getRequestId(), record.getSessionId(), zlmDuration, estimated);
         }
 
         GbViewRecord update = new GbViewRecord();
@@ -151,8 +151,8 @@ public class GbViewRecordServiceImpl implements GbViewRecordService {
         update.setStatus(REASON_FLOW_REPORT.equals(reason)
                 ? GbViewRecord.STATUS_CLOSED : GbViewRecord.STATUS_FALLBACK_CLOSED);
         viewRecordMapper.updateById(update);
-        log.info("[{}] 闭合记录 sessionId={} 流ID:{} 时长:{}s reason={}",
-                LOG_TAG, record.getSessionId(), record.getStreamId(), duration, reason);
+        log.info("[{}] 闭合记录 requestId={} sessionId={} 流ID:{} 时长:{}s reason={}",
+                LOG_TAG, record.getRequestId(), record.getSessionId(), record.getStreamId(), duration, reason);
     }
 
     @Override
@@ -222,6 +222,7 @@ public class GbViewRecordServiceImpl implements GbViewRecordService {
         GbViewRecordVO vo = new GbViewRecordVO();
         vo.setId(r.getId());
         vo.setSessionId(r.getSessionId());
+        vo.setRequestId(r.getRequestId());
         vo.setActorType(r.getActorType());
         vo.setActorId(r.getActorId());
         vo.setActorName(r.getActorName());

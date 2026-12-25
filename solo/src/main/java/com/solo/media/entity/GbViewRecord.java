@@ -38,6 +38,9 @@ public class GbViewRecord {
     @Schema(description = "ZLM 播放会话 id，幂等键")
     private String sessionId;
 
+    @Schema(description = "点播链路 ID")
+    private String requestId;
+
     @Schema(description = "观看者类型 1平台用户 2开放API应用")
     private Integer actorType;
 

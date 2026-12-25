@@ -381,6 +381,7 @@ DROP TABLE IF EXISTS gb_view_record;
 CREATE TABLE gb_view_record
 (
     id              bigint       NOT NULL COMMENT '主键ID',
+    request_id      varchar(36),
     session_id      varchar(64)  NOT NULL COMMENT 'ZLM 播放会话 id（on_play/on_flow_report 的 id），幂等键',
     actor_type      tinyint      NOT NULL COMMENT '观看者类型 1平台用户 2开放API应用',
     actor_id        bigint                DEFAULT NULL COMMENT '观看者 ID（用户 ID 或开放应用 ID）',
@@ -400,6 +401,7 @@ CREATE TABLE gb_view_record
     close_reason    varchar(50)           DEFAULT NULL COMMENT '关闭原因 flow_report/stream_closed/none_reader/sweep',
     create_time     datetime     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '入库时间',
     PRIMARY KEY (id),
+    KEY idx_gb_view_request (request_id),
     UNIQUE KEY uk_session_id (session_id),
     KEY idx_stream_id (stream_id),
     KEY idx_actor_start (actor_type, actor_id, start_time),

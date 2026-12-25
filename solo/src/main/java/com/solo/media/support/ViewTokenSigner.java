@@ -1,5 +1,7 @@
 package com.solo.media.support;
 
+import org.slf4j.MDC;
+
 import com.solo.common.ServiceException;
 import com.solo.common.utils.UserHolderUtils;
 import com.solo.config.JwtProperties;
@@ -71,6 +73,7 @@ public class ViewTokenSigner {
         }
         return Jwts.builder()
                 .claim(CLAIM_TYPE, TYPE_PLAY)
+                .claim("requestId", MDC.get("requestId"))
                 .claim(CLAIM_ACTOR_TYPE, actor.actorType())
                 .claim(CLAIM_ACTOR_ID, actor.actorId())
                 .claim(CLAIM_ACTOR_NAME, actor.actorName())
@@ -126,7 +129,7 @@ public class ViewTokenSigner {
             if (actorType == null || actorId == null) {
                 return null;
             }
-            return new ViewToken(actorType.intValue(), actorId.longValue(), actorName,
+            return new ViewToken(claims.get("requestId", String.class), actorType.intValue(), actorId.longValue(), actorName,
                     mediaServerId, app, streamId, schema);
         } catch (JwtException | IllegalArgumentException e) {
             log.debug("[播放鉴权] 令牌校验失败 reason={}", e.getMessage());
@@ -172,7 +175,7 @@ public class ViewTokenSigner {
         return Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
     }
 
-    public record ViewToken(int actorType, long actorId, String actorName,
+    public record ViewToken(String requestId, int actorType, long actorId, String actorName,
                             String mediaServerId, String app, String streamId, String schema) {
     }
 }

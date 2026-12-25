@@ -707,6 +707,7 @@ export interface GbRecordFilePageRequest extends PageRequest {
 /** 观看记录（actorType 1平台用户 2开放API应用；status 0观看中 1正常结束 2兜底关闭） */
 export interface GbViewRecord {
   id: string
+  requestId?: string
   sessionId?: string
   actorType: number
   actorId?: string

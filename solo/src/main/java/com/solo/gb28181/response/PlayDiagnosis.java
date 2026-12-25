@@ -3,7 +3,6 @@ package com.solo.gb28181.response;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
-import java.util.List;
 
 /**
  * 点播失败诊断信息。
@@ -21,6 +20,7 @@ public class PlayDiagnosis {
     public static final String CHANNEL_OFFLINE = "CHANNEL_OFFLINE";
     public static final String INVITING = "INVITING";
     public static final String INVITE_REJECTED = "INVITE_REJECTED";
+    public static final String NO_RESPONSE = "NO_RESPONSE";
     /** INVITE 已 200 OK 但流未就绪：设备/下级平台未推流或推流不可达 */
     public static final String NO_STREAM = "NO_STREAM";
     /** RTP 端口长时间无数据 */
@@ -40,8 +40,8 @@ public class PlayDiagnosis {
     @Schema(description = "详细说明")
     private String detail;
 
-    @Schema(description = "排查建议（有序）")
-    private List<String> advice;
+    @Schema(description = "排查建议")
+    private String advice;
 
     @Schema(description = "是否下级平台（200-214 中心/平台类国标编码）")
     private boolean lowerPlatform;
@@ -55,6 +55,8 @@ public class PlayDiagnosis {
     @Schema(description = "链路追踪信息")
     @Data
     public static class Trace {
+        private String requestId;
+        private Integer sipStatus;
         @Schema(description = "设备国标编码")
         private String deviceId;
         @Schema(description = "通道国标编码")

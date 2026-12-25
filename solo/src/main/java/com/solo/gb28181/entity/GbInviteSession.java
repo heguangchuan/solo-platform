@@ -10,6 +10,9 @@ import java.time.LocalDateTime;
 @Data
 public class GbInviteSession {
 
+    @Schema(description = "首次发起拉流的请求 ID，复用会话时不覆盖")
+    private String originRequestId;
+
     public static final String STATUS_INVITING = "INVITING";
     public static final String STATUS_READY = "READY";
     public static final String STATUS_STOPPED = "STOPPED";

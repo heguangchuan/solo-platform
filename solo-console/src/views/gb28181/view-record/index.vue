@@ -107,6 +107,7 @@ const detailRows = computed<DetailRow[]>(() => {
     { label: '消耗流量', value: fmtSize(r.totalBytes) },
     { label: '观看状态', slot: 'status' },
     { label: '关闭原因', value: r.closeReason || '—', span: 2 },
+    { label: '链路 ID', value: r.requestId || '—', span: 2 },
     { label: '会话编号', value: r.sessionId || '—', span: 2 },
   ]
 })

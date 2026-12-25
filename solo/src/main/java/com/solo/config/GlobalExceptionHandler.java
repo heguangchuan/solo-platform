@@ -5,6 +5,7 @@ import com.solo.common.Result;
 import com.solo.common.ServiceException;
 import com.solo.system.constant.SystemConstants;
 import jakarta.servlet.http.HttpServletRequest;
+import org.slf4j.MDC;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.MediaType;
@@ -26,7 +27,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(PlayDiagnosisException.class)
     public ResponseEntity<Result<com.solo.gb28181.response.PlayDiagnosis>> handlePlayDiagnosis(PlayDiagnosisException e) {
-        log.warn("[全局异常] 点播诊断 编码:{} 错误:{} 分类:{}",
+        log.warn("[全局异常] 点播诊断 requestId={} 编码:{} 错误:{} 分类:{}", MDC.get("requestId"),
                 e.getCode(), e.getMessage(), e.getDiagnosis() == null ? "-" : e.getDiagnosis().getCategory());
         Result<com.solo.gb28181.response.PlayDiagnosis> body =
                 Result.error(e.getCode(), e.getMessage(), e.getDiagnosis());

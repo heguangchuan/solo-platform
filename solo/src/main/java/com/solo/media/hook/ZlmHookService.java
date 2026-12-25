@@ -227,6 +227,7 @@ public class ZlmHookService {
         }
         GbViewRecord record = new GbViewRecord();
         record.setSessionId(id);
+        record.setRequestId(token.requestId());
         record.setActorType(token.actorType());
         record.setActorId(token.actorId());
         record.setActorName(token.actorName());

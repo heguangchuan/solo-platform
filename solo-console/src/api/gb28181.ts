@@ -162,8 +162,8 @@ export const batchDeleteGbDeviceChannelApi = (ids: string[]) =>
 /* ===== 点播 ===== */
 
 /** 开始点播（后端完成 SIP INVITE 后返回播放地址） */
-export const startGbPlayApi = (data: GbPlayStartRequest, signal?: AbortSignal) =>
-  post<GbPlayResult>('/api/gb28181/play/start', data, { signal })
+export const startGbPlayApi = (data: GbPlayStartRequest, requestId: string, signal?: AbortSignal) =>
+  post<GbPlayResult>('/api/gb28181/play/start', data, { signal, timeout: 45000, headers: { 'X-Request-Id': requestId } })
 
 /** 停止点播（SIP BYE + 关闭收流端口） */
 export const stopGbPlayApi = (data: GbPlayStopRequest) =>

@@ -1,5 +1,7 @@
 package com.solo.gb28181.service.impl;
 
+import org.slf4j.MDC;
+
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.solo.common.PlayDiagnosisException;
 import com.solo.common.ServiceException;
@@ -91,6 +93,9 @@ public class GbPlayServiceImpl implements GbPlayService {
             throw new ServiceException("deviceId / channelId 不能为空");
         }
 
+        String requestId = MDC.get("requestId");
+        log.info("[实时点播] 收到点播请求 requestId={} 设备:{} 通道:{} 码流:{}", requestId,
+                req.getDeviceId(), req.getChannelId(), streamLabel(normalizeStreamNumber(req.getStreamNumber())));
         GbDevice device = deviceMapper.selectOne(
                 new LambdaQueryWrapper<GbDevice>().eq(GbDevice::getDeviceId, req.getDeviceId()));
         if (device == null) {
@@ -117,8 +122,6 @@ public class GbPlayServiceImpl implements GbPlayService {
 
         String rawToken = rawStreamNumber(req.getStreamNumber());
         String streamNumber = normalizeStreamNumber(req.getStreamNumber());
-        log.info("[实时点播] 收到点播请求 设备:{} 通道:{} 码流:{}",
-                req.getDeviceId(), req.getChannelId(), streamLabel(streamNumber));
         String streamId = buildStreamId(req.getDeviceId(), req.getChannelId(), streamNumber);
 
         // 幂等：以 streamId（= 通道 + 码流）为粒度判定，不同码流互不影响
@@ -126,7 +129,7 @@ public class GbPlayServiceImpl implements GbPlayService {
         if (existing != null) {
             if (GbInviteSession.STATUS_READY.equals(existing.getStatus())) {
                 if (streamStillOnline(existing)) {
-                    log.info("[实时点播] 复用已就绪会话 流ID:{} 码流:{}", streamId, streamLabel(streamNumber));
+                    log.info("[实时点播] 复用已就绪会话 requestId={} originRequestId={} 流ID:{} 码流:{}", requestId, existing.getOriginRequestId(), streamId, streamLabel(streamNumber));
                     return toResult(existing);
                 }
                 // 接管来的会话可能已经死在 ZLM 上（节点重启、流被外部关掉），清掉重拉，
@@ -135,7 +138,7 @@ public class GbPlayServiceImpl implements GbPlayService {
             }
             if (GbInviteSession.STATUS_INVITING.equals(existing.getStatus())) {
                 // 同通道同码流正在邀请中，告诉前端稍候，不要重复发起 INVITE 导致重复流
-                log.warn("[实时点播] 该通道该码流正在点播邀请中 流ID:{} 原因:请稍后重试", streamId);
+                log.warn("[实时点播] 该通道该码流正在点播邀请中 requestId={} 流ID:{} 原因:请稍后重试", requestId, streamId);
                 throw diagnosis("该通道正在请求点播，请稍后重试",
                         PlayDiagnosisFactory.inviting(device, req.getDeviceId(), req.getChannelId(), existing));
             }
@@ -166,6 +169,7 @@ public class GbPlayServiceImpl implements GbPlayService {
         String fromTag = SipUtils.newFromTag();
 
         GbInviteSession session = new GbInviteSession();
+        session.setOriginRequestId(requestId);
         session.setStreamId(streamId);
         session.setServerId(server.getServerId());
         session.setDeviceId(req.getDeviceId());
@@ -190,11 +194,13 @@ public class GbPlayServiceImpl implements GbPlayService {
             String sdpBody = SdpBuilder.buildPlay(sipProperties.getId(), sdpIp, rtpPort, ssrc, transport, rawToken);
             long inviteTimeoutMs = Math.max(5_000L, mediaProperties.getInviteTimeoutSeconds() * 1000L);
 
+            log.info("[实时点播] 发送 INVITE requestId={} callId={} streamId={}", requestId, callId, streamId);
             sipCommander.sendInvite(device, req.getChannelId(), sdpBody, ssrc, rtpPort, callIdHeader, fromTag,
-                    okEv -> log.debug("[实时点播] 收到 INVITE 2xx 流ID:{}", streamId),
+                    okEv -> log.debug("[实时点播] 收到 INVITE 2xx requestId={} 流ID:{}", requestId, streamId),
                     errEv -> {
                         int code = errEv == null || errEv.getResponse() == null
                                 ? -1 : errEv.getResponse().getStatusCode();
+                        log.warn("[实时点播] INVITE 失败 requestId={} callId={} streamId={} status={}", requestId, callId, streamId, code);
                         inviteCleanup.failSession(session, LOG_TAG, "INVITE 失败 status=" + code);
                         CompletableFuture<PlayResultResponse> f = pending.remove(streamId);
                         if (f != null) {
@@ -216,7 +222,13 @@ public class GbPlayServiceImpl implements GbPlayService {
             return future.get(inviteTimeoutSeconds, TimeUnit.SECONDS);
         } catch (TimeoutException e) {
             pending.remove(streamId);
+            // SIP 应答在回调线程更新 Redis，发起请求时的 session 不含最新的 ToTag。
+            GbInviteSession latest = inviteSessionService.getByCallId(callId);
             inviteCleanup.timeoutSession(session, LOG_TAG, "等待流就绪超时");
+            if (latest == null || latest.getToTag() == null) {
+                throw diagnosis("等待播放应答超时",
+                        PlayDiagnosisFactory.noResponse(device, req.getDeviceId(), req.getChannelId(), session));
+            }
             throw diagnosis("点播超时",
                     PlayDiagnosisFactory.noStream(device, req.getDeviceId(), req.getChannelId(), session, inviteTimeoutSeconds));
         } catch (InterruptedException e) {
@@ -229,6 +241,10 @@ public class GbPlayServiceImpl implements GbPlayService {
             pending.remove(streamId);
             Throwable cause = e.getCause();
             if (cause instanceof PlayDiagnosisException pde) {
+                // 诊断可能由异步回调生成，在请求线程补回链路 ID。
+                if (pde.getDiagnosis() != null && pde.getDiagnosis().getTrace() != null) {
+                    pde.getDiagnosis().getTrace().setRequestId(MDC.get("requestId"));
+                }
                 throw pde;
             }
             if (cause instanceof ServiceException se) {
@@ -336,8 +352,8 @@ public class GbPlayServiceImpl implements GbPlayService {
         session.setRtcUrl(urlBuilder.buildRtc(server, APP, stream));
         inviteSessionService.update(session);
 
-        log.info("[实时点播] 流就绪 流ID:{} 码流:{} WS-FLV:{}",
-                stream, streamLabel(session.getStreamNumber()), session.getWsFlvUrl());
+        log.info("[实时点播] 流就绪 requestId={} callId={} 流ID:{} 码流:{}",
+                session.getOriginRequestId(), session.getCallId(), stream, streamLabel(session.getStreamNumber()));
 
         // 唤醒等待中的 future
         CompletableFuture<PlayResultResponse> f = pending.remove(stream);
@@ -368,7 +384,7 @@ public class GbPlayServiceImpl implements GbPlayService {
         }
         inviteCleanup.cleanupZlm(session);
         inviteSessionService.removeByStreamId(session.getStreamId());
-        log.info("[实时点播] 流断开清扫完成 流ID:{}", stream);
+        log.info("[实时点播] 流断开清扫完成 originRequestId={} 流ID:{}", session.getOriginRequestId(), stream);
     }
 
     @Override
@@ -396,9 +412,11 @@ public class GbPlayServiceImpl implements GbPlayService {
         CompletableFuture<PlayResultResponse> f = pending.remove(streamId);
         if (f != null && !f.isDone()) {
             f.completeExceptionally(new PlayDiagnosisException("RTP 端口长时间无数据",
-                    PlayDiagnosisFactory.rtpNoData(device, session.getDeviceId(), session.getChannelId(), session)));
+                    session.getToTag() == null
+                            ? PlayDiagnosisFactory.noResponse(device, session.getDeviceId(), session.getChannelId(), session)
+                            : PlayDiagnosisFactory.rtpNoData(device, session.getDeviceId(), session.getChannelId(), session)));
         }
-        log.warn("[实时点播] RTP 端口超时清扫完成 流ID:{}", streamId);
+        log.warn("[实时点播] RTP 端口超时清扫完成 requestId={} 流ID:{}", session.getOriginRequestId(), streamId);
     }
 
     @Override

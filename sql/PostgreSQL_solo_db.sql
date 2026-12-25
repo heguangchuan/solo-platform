@@ -596,6 +596,7 @@ DROP TABLE IF EXISTS gb_view_record;
 CREATE TABLE gb_view_record
 (
     id              bigint NOT NULL,
+    request_id      varchar(36),
     session_id      varchar(64) NOT NULL,
     actor_type      smallint NOT NULL,
     actor_id        bigint DEFAULT NULL,
@@ -636,6 +637,7 @@ COMMENT ON COLUMN gb_view_record.total_bytes IS '会话总字节（on_flow_repor
 COMMENT ON COLUMN gb_view_record.status IS '状态 0观看中 1正常结束 2兜底关闭';
 COMMENT ON COLUMN gb_view_record.close_reason IS '关闭原因 flow_report/stream_closed/none_reader/sweep';
 COMMENT ON COLUMN gb_view_record.create_time IS '入库时间';
+CREATE INDEX idx_gb_view_request ON gb_view_record (request_id);
 CREATE UNIQUE INDEX uk_gb_view_record_session ON gb_view_record (session_id);
 CREATE INDEX idx_gb_view_record_stream ON gb_view_record (stream_id);
 CREATE INDEX idx_gb_view_record_actor_start ON gb_view_record (actor_type, actor_id, start_time);

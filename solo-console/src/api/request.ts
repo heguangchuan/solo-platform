@@ -23,7 +23,7 @@ export class DiagnosedError extends Error {
 function asDiagnosis(data: unknown): PlayDiagnosis | undefined {
   if (!data || typeof data !== 'object') return undefined
   const d = data as Partial<PlayDiagnosis>
-  return typeof d.category === 'string' && typeof d.title === 'string' && Array.isArray(d.advice)
+  return typeof d.category === 'string' && typeof d.title === 'string' && typeof d.advice === 'string'
     ? (d as PlayDiagnosis)
     : undefined
 }
@@ -75,14 +75,14 @@ service.interceptors.response.use(
     }
     const result = response.data
     if (result.code === 200) return result as unknown as AxiosResponse
-    useToastStore().error(result.message || '请求失败')
+    if (response.config.url !== '/api/gb28181/play/start') useToastStore().error(result.message || '请求失败')
     return Promise.reject(new DiagnosedError(result.message || '请求失败', asDiagnosis(result.data)))
   },
   async (error: unknown) => {
     const response = (error as { response?: AxiosResponse<Result> }).response
     const config = (error as { config?: InternalAxiosRequestConfig }).config
     if (!response || !config) {
-      useToastStore().error('网络连接异常')
+      if (config?.url !== '/api/gb28181/play/start') useToastStore().error('网络连接异常')
       return Promise.reject(error)
     }
 
@@ -119,7 +119,7 @@ service.interceptors.response.use(
       }
     }
 
-    useToastStore().error(response.data?.message || '请求失败')
+    if (config.url !== '/api/gb28181/play/start') useToastStore().error(response.data?.message || '请求失败')
     // HTTP 4xx/5xx 时 Result.data 可能承载结构化诊断，附到错误上供点播弹窗展示精确原因
     const diagnosis = asDiagnosis(response.data?.data)
     if (diagnosis) {

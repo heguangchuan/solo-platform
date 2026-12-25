@@ -14,6 +14,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   retry: []
+  close: []
 }>()
 
 const toast = useToastStore()
@@ -28,10 +29,13 @@ const traceItems = computed(() => {
       rows.push({ label, value: String(value) })
     }
   }
+  push('链路 ID', t.requestId)
+  push('返回码', t.sipStatus)
+  push('失败类型', props.diagnosis.category)
+  push('SIP Call-ID', t.callId)
   push('设备编码', t.deviceId)
   push('通道编码', t.channelId)
   push('流 ID', t.streamId)
-  push('Call-ID', t.callId)
   push('SSRC', t.ssrc)
   push('RTP 端口', t.rtpPort)
   push('流媒体节点', t.mediaServerId)
@@ -46,7 +50,7 @@ async function copyTrace() {
   if (!traceText.value) return
   try {
     await navigator.clipboard.writeText(traceText.value)
-    toast.success('链路 ID 已复制')
+    toast.success('链路信息已复制')
   } catch {
     toast.warning('复制失败，请手动选择文本')
   }
@@ -54,181 +58,84 @@ async function copyTrace() {
 </script>
 
 <template>
-  <div class="play-failure">
-    <div class="play-failure__head">
-      <span class="play-failure__icon">
-        <BaseIcon name="alert" :size="18" />
-      </span>
-      <div class="play-failure__titles">
-        <div class="play-failure__title">
-          {{ diagnosis.title }}
-          <span v-if="diagnosis.lowerPlatform" class="play-failure__badge">下级平台</span>
-        </div>
-        <div v-if="diagnosis.lowerPlatformName" class="play-failure__platform">
-          下级平台：{{ diagnosis.lowerPlatformName }}
-        </div>
-      </div>
-    </div>
-
-    <p v-if="diagnosis.detail" class="play-failure__detail">{{ diagnosis.detail }}</p>
-
-    <div v-if="diagnosis.advice?.length" class="play-failure__section">
-      <div class="play-failure__section-title">排查建议</div>
-      <ol class="play-failure__advice">
-        <li v-for="(item, i) in diagnosis.advice" :key="i">{{ item }}</li>
-      </ol>
-    </div>
-
-    <div v-if="traceItems.length" class="play-failure__section">
-      <div class="play-failure__section-title">
-        链路 ID
-        <el-button text size="small" @click="copyTrace">
-          <template #icon><BaseIcon name="copy" :size="13" /></template>
-          复制
+  <div class="backdrop">
+    <section class="failure" role="alert">
+      <header>
+        <span class="warning"><BaseIcon name="alert" :size="20" /></span>
+        <h3>{{ diagnosis.title }}</h3>
+      </header>
+      <p v-if="diagnosis.detail">{{ diagnosis.detail }}</p>
+      <p>{{ diagnosis.advice }}</p>
+      <button v-if="diagnosis.trace?.requestId" class="trace" title="复制链路信息" @click="copyTrace">
+        <span>链路 ID</span>
+        <code>{{ diagnosis.trace.requestId }}</code>
+        <BaseIcon name="copy" :size="14" />
+      </button>
+      <footer>
+        <el-button @click="emit('close')">
+          <template #icon><BaseIcon name="close" :size="14" /></template>
+          关闭
         </el-button>
-      </div>
-      <div class="play-failure__trace">
-        <div v-for="row in traceItems" :key="row.label" class="play-failure__trace-row">
-          <span class="play-failure__trace-label">{{ row.label }}</span>
-          <span class="play-failure__trace-value">{{ row.value }}</span>
-        </div>
-      </div>
-    </div>
-
-    <div class="play-failure__actions">
-      <el-button plain type="primary" size="small" @click="emit('retry')">
-        <template #icon><BaseIcon name="refresh" :size="14" /></template>
-        重新点播
-      </el-button>
-    </div>
+        <el-button type="primary" @click="emit('retry')">
+          <template #icon><BaseIcon name="refresh" :size="14" /></template>
+          重试
+        </el-button>
+      </footer>
+    </section>
   </div>
 </template>
 
 <style scoped>
-.play-failure {
+.backdrop {
   position: absolute;
   inset: 0 0 36px;
-  overflow-y: auto;
-  padding: 20px 24px;
+  display: flex;
+  overflow: auto;
+  padding: 16px;
+  background: var(--surface-2);
+}
+.failure {
+  margin: auto;
+  width: min(100%, 420px);
+  box-sizing: border-box;
+  padding: 20px;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-md);
+  background: var(--surface);
   color: var(--text-1);
-  background: rgba(12, 14, 20, 0.92);
-}
-
-.play-failure__head {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-}
-
-.play-failure__icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: none;
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  color: var(--danger, #f87171);
-  background: rgba(248, 113, 113, 0.14);
-}
-
-.play-failure__titles {
-  min-width: 0;
-}
-
-.play-failure__title {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  font-size: 15px;
-  font-weight: 600;
-}
-
-.play-failure__badge {
-  display: inline-flex;
-  align-items: center;
-  padding: 1px 7px;
-  border-radius: 4px;
-  font-size: 11px;
-  font-weight: 500;
-  color: #fbbf24;
-  background: rgba(251, 191, 36, 0.15);
-  border: 1px solid rgba(251, 191, 36, 0.3);
-}
-
-.play-failure__platform {
-  margin-top: 3px;
-  font-size: 12px;
-  color: var(--text-2);
-}
-
-.play-failure__detail {
-  margin: 12px 0 0;
-  font-size: 12.5px;
+  box-shadow: var(--shadow-md);
+  font-size: 13px;
   line-height: 1.65;
-  color: var(--text-2);
+  text-align: left;
 }
-
-.play-failure__section {
-  margin-top: 16px;
-}
-
-.play-failure__section-title {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 6px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--text-3);
-}
-
-.play-failure__advice {
-  margin: 0;
-  padding-left: 20px;
-  font-size: 12.5px;
-  line-height: 1.7;
-  color: var(--text-2);
-}
-
-.play-failure__advice li + li {
-  margin-top: 2px;
-}
-
-.play-failure__trace {
+header, .trace, footer { display: flex; align-items: center; }
+header { gap: 10px; margin-bottom: 12px; }
+.warning {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 4px 16px;
-  padding: 10px 12px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border);
-  background: rgba(255, 255, 255, 0.03);
-}
-
-.play-failure__trace-row {
-  display: flex;
-  gap: 6px;
-  min-width: 0;
-  font-size: 11.5px;
-  line-height: 1.5;
-}
-
-.play-failure__trace-label {
+  place-items: center;
   flex: none;
+  width: 34px;
+  height: 34px;
+  color: var(--warning);
+  background: var(--warning-soft);
+  border-radius: 50%;
+}
+h3 { margin: 0; font-size: 16px; }
+p { margin: 3px 0; color: var(--text-2); }
+.trace {
+  width: 100%;
+  gap: 8px;
+  margin-top: 14px;
+  padding: 8px 10px;
+  border: none;
+  border-radius: var(--radius-xs);
   color: var(--text-3);
+  background: var(--surface-2);
+  cursor: pointer;
+  font-size: 12px;
 }
-
-.play-failure__trace-value {
-  min-width: 0;
-  color: var(--text-1);
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.play-failure__actions {
-  margin-top: 16px;
-}
+.trace:hover { color: var(--primary); background: var(--surface-hover); }
+.trace span { white-space: nowrap; }
+code { overflow-wrap: anywhere; margin-right: auto; }
+footer { justify-content: flex-end; margin-top: 18px; }
 </style>

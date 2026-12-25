@@ -12,10 +12,12 @@ export interface PlayDiagnosis {
   category: string
   title: string
   detail: string
-  advice: string[]
+  advice: string
   lowerPlatform: boolean
   lowerPlatformName?: string | null
   trace?: {
+    requestId?: string
+    sipStatus?: number
     deviceId?: string
     channelId?: string
     streamId?: string
