@@ -205,12 +205,10 @@ public class GbDeviceChannelServiceImpl extends ServiceImpl<GbDeviceChannelMappe
         // parentId 不在此处兜底——保持 null（手动新增）或 Catalog 同步传入的值（XML <ParentID>）
         // 经纬度原样入库：设备 / 下级平台上报什么就存什么，不做坐标系转换
         for (GbDeviceChannel ch : channels) {
-            String reportedName = ch.getName();
-            if (reportedName != null && !reportedName.isBlank()) {
-                ch.setReportName(reportedName);
-                if (ch.getName() == null || ch.getName().isBlank()) {
-                    ch.setName(reportedName);
-                }
+            // 上报原始名称：目录同步已直接写入 reportName；手动/导入路径若只给了 name 则回填
+            if ((ch.getReportName() == null || ch.getReportName().isBlank())
+                    && ch.getName() != null && !ch.getName().isBlank()) {
+                ch.setReportName(ch.getName());
             }
             if (ch.getId() == null) {
                 ch.setId(IdWorker.getId());

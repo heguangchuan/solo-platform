@@ -170,7 +170,11 @@ public class CatalogResponseMessageHandler implements MessageHandler {
 
         GbDeviceChannel ch = new GbDeviceChannel();
         ch.setChannelId(channelId);
-        ch.setName(emptyToNull(XmlUtils.childText(item, "Name")));
+        // 与设备侧 DeviceInfoResponseMessageHandler 保持一致：reportName 保存设备上报原始名称，
+        // name 暂用上报名称回填（让用户看见、且级联 XML / 共享目录树 / 报警名称等直接读 name 的地方不受影响）
+        String reportedName = emptyToNull(XmlUtils.childText(item, "Name"));
+        ch.setReportName(reportedName);
+        ch.setName(reportedName);
         ch.setParentId(parentId);
         ch.setParental(isDirectory ? 1 : 0);
         // 分组与通道都必填 deviceId：分组标识推送源设备
