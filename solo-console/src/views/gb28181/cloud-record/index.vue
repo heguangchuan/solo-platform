@@ -324,7 +324,7 @@ onMounted(() => {
     >
       <template #deviceId="{ row }">
         <IdentityCell
-          icon="monitor"
+          icon="IconDeviceCctv"
           tone="sky"
           :title="row.deviceName || row.deviceId || '—'"
           :subtitle="row.deviceName ? row.deviceId || '' : ''"
@@ -332,7 +332,7 @@ onMounted(() => {
       </template>
       <template #channelId="{ row }">
         <IdentityCell
-          icon="play"
+          icon="IconVideo"
           tone="violet"
           :title="row.channelName || row.channelId || '—'"
           :subtitle="row.channelName ? row.channelId || '' : ''"

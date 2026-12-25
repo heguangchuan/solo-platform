@@ -612,8 +612,8 @@ onMounted(() => {
     >
       <template #name="{ row }">
         <IdentityCell
-          :icon="row.parental === 1 ? 'folder' : 'monitor'"
-          :tone="row.parental === 1 ? 'violet' : 'sky'"
+          :icon="row.parental === 1 ? 'folder' : 'IconVideo'"
+          :tone="row.parental === 1 ? 'sky' : 'violet'"
           :title="displayName(row)"
           :subtitle="row.channelId"
         />
@@ -651,7 +651,7 @@ onMounted(() => {
               ? '调整通道编码、通道名称、设备编码、资源类型、通道状态、云台类型或数据来源后再试试。'
               : '点击上方操作栏的「新增」手动录入通道，或在设备管理中同步设备目录。'
           "
-          icon="monitor"
+          icon="IconVideo"
         >
           <button v-if="hasActiveFilters" type="button" class="btn btn--soft btn--sm" @click="resetAll">
             <BaseIcon name="rotate-ccw" :size="14" />

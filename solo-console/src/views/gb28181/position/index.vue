@@ -198,7 +198,7 @@ onMounted(() => {
     >
       <template #deviceName="{ row }">
         <IdentityCell
-          icon="pin"
+          icon="IconDeviceCctv"
           tone="sky"
           :title="row.deviceName || '未知设备'"
           :subtitle="row.deviceId"

@@ -585,7 +585,7 @@ onMounted(() => {
       @load="loadMore"
     >
       <template #name="{ row }">
-        <IdentityCell icon="monitor" tone="sky" :title="displayName(row)" :subtitle="row.deviceId" />
+        <IdentityCell icon="IconDeviceCctv" tone="sky" :title="displayName(row)" :subtitle="row.deviceId" />
       </template>
       <template #status="{ row }">
         <span class="tag-pill" :class="`tag-pill--${statusTone(row.status)}`">
@@ -615,7 +615,7 @@ onMounted(() => {
               ? '调整设备编码、设备名称、设备状态或数据来源后再试试。'
               : '点击上方操作栏的「新增」录入第一台设备，设备注册后会自动出现。'
           "
-          icon="monitor"
+          icon="IconDeviceCctv"
         >
           <button v-if="hasActiveFilters" type="button" class="btn btn--soft btn--sm" @click="resetAll">
             <BaseIcon name="rotate-ccw" :size="14" />
