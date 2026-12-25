@@ -357,9 +357,15 @@ aside, main { display: flex; flex-direction: column; min-height: 0; border: 1px 
 header, footer, .search, .actions, .node { display: flex; align-items: center; }
 header, footer { justify-content: space-between; padding: 0 14px; min-height: 52px; }
 header { background: var(--surface-2); border-bottom: 1px solid var(--border-soft); font-size: 14px; }
-aside :deep(.el-tree-node__content) { height: 38px; }
-.node { gap: 8px; padding: 5px 6px; flex: 1; min-width: 0; border-radius: var(--radius-sm); }
-.node.active { color: var(--primary); background: var(--primary-soft); }
+aside :deep(.el-tree-node__content) { height: 42px; }
+aside :deep(.el-tree-node__content:has(> .node.active)) {
+  color: var(--primary);
+  background: var(--primary-soft);
+}
+aside :deep(.el-tree-node__expand-icon.is-leaf) { display: none; }
+aside :deep(.el-tree-node__expand-icon.is-leaf + .node) { padding-left: 14px; }
+.node { gap: 8px; padding: 0 6px 0 0; flex: 1; min-width: 0; }
+
 .name, .target { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
 footer { font-size: 12px; color: var(--text-3); }
 .search { padding: 12px 14px; }
