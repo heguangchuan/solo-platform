@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
+import InfiniteScroll from '@/components/aura/InfiniteScroll.vue'
+import { usePaginatedList } from '@/composables/usePaginatedList'
 import BaseIcon from '@/components/aura/BaseIcon.vue'
 import ConfirmDialog from '@/components/aura/ConfirmDialog.vue'
 import BaseModal from '@/components/aura/BaseModal.vue'
@@ -41,6 +43,7 @@ async function onConfirmAction() {
 import type {
   GbPlatformGroup,
   GbSharedChannel,
+  GbShareChannelPageRequest,
 } from '@/types/api'
 
 const props = defineProps<{
@@ -55,49 +58,27 @@ const selectedGroupId = computed(() => selected.value?.id || '')
 const keyword = ref('')
 const query = ref('')
 const saving = ref(false)
-const pageSize = 20
-const panels = reactive([false, true].map(mounted => ({
-  mounted, page: 1, total: 0, loading: false, revision: 0, key: 0,
-  rows: [] as GbSharedChannel[], checked: [] as GbSharedChannel[],
-})))
+const panels = [false, true].map(mounted => {
+  const api = mounted ? getParentPlatformSharedByGroupPageApi : getParentPlatformUnmountedChannelsApi
+  const list = usePaginatedList<GbShareChannelPageRequest, GbSharedChannel>(async params => {
+    if (!selectedGroupId.value) return { data: { rows: [], total: 0 } }
+    return api(props.platformId, selectedGroupId.value, { ...params, keyword: query.value || undefined })
+  })
+  return reactive({ mounted, key: 0, checked: [] as GbSharedChannel[], ...list })
+})
 type Panel = typeof panels[number]
 
-const load = async (panel: Panel, page = 1): Promise<void> => {
-  const revision = ++panel.revision
-  panel.page = page
-  panel.rows = []
-  if (!selectedGroupId.value) {
-    panel.loading = false
-    return
-  }
-  panel.loading = true
-  try {
-    const api = panel.mounted ? getParentPlatformSharedByGroupPageApi : getParentPlatformUnmountedChannelsApi
-    const { data } = await api(props.platformId, selectedGroupId.value, {
-      page, pageSize, keyword: query.value || undefined,
-    })
-    if (revision !== panel.revision) return
-    panel.total = data.total
-    const last = Math.max(1, Math.ceil(data.total / pageSize))
-    if (page > last) return load(panel, last)
-    panel.rows = data.rows
-  } finally {
-    if (revision === panel.revision) panel.loading = false
-  }
-}
-
-const refresh = (firstPage = false) => {
+const refresh = () => {
   for (const panel of panels) {
     panel.key++
     panel.checked = []
-    if (firstPage) panel.total = 0
-    void load(panel, firstPage ? 1 : panel.page)
+    void panel.reload()
   }
 }
 
 const search = () => {
   query.value = keyword.value.trim()
-  refresh(true)
+  refresh()
 }
 
 const resetList = () => {
@@ -311,12 +292,12 @@ const push = async () => {
                     @click="changeMount(panel, [row])">{{ panel.mounted ? '取消' : '挂载' }}</el-button>
                 </template>
               </el-table-column>
+              <template #append>
+                <InfiniteScroll v-if="panel.total && !panel.finished" root-selector=".el-scrollbar__wrap"
+                  :total="panel.total" :loading="panel.loadingMore" :finished="panel.finished" @load="panel.loadMore" />
+              </template>
             </el-table>
           </div>
-          <footer>
-            <el-pagination small background :current-page="panel.page" :page-size="pageSize" :total="panel.total"
-              :pager-count="5" layout="prev, pager, next" @current-change="load(panel, $event)" />
-          </footer>
         </section>
       </div>
     </main>
@@ -354,8 +335,8 @@ const push = async () => {
 <style scoped>
 .share { display: grid; grid-template-columns: minmax(200px, 22%) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; gap: 14px; height: 100%; }
 aside, main { display: flex; flex-direction: column; min-height: 0; border: 1px solid var(--border); border-radius: var(--radius-md); overflow: hidden; }
-header, footer, .search, .actions, .node { display: flex; align-items: center; }
-header, footer { justify-content: space-between; padding: 0 14px; min-height: 52px; }
+header, .search, .actions, .node { display: flex; align-items: center; }
+header { justify-content: space-between; padding: 0 14px; min-height: 52px; }
 header { background: var(--surface-2); border-bottom: 1px solid var(--border-soft); font-size: 14px; }
 aside :deep(.el-tree-node__content) { height: 42px; }
 aside :deep(.el-tree-node__content:has(> .node.active)) {
@@ -367,19 +348,17 @@ aside :deep(.el-tree-node__expand-icon.is-leaf + .node) { padding-left: 14px; }
 .node { gap: 8px; padding: 0 6px 0 0; flex: 1; min-width: 0; }
 
 .name, .target { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
-footer { font-size: 12px; color: var(--text-3); }
 .search { padding: 12px 14px; }
 .search .el-input { max-width: 260px; margin-right: 10px; }
 .channels { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .channels section { display: flex; flex-direction: column; min-height: 0; }
 .channels section + section { border-left: 1px solid var(--border); }
-.channels footer { justify-content: center; }
 .table { flex: 1; min-height: 0; }
 .actions { grid-column: 1 / -1; justify-content: flex-end; }
 .actions > .el-button:first-child { margin-right: auto; }
 @media (max-width: 960px) {
   .channels { grid-template-columns: 1fr; grid-template-rows: repeat(2, minmax(320px, 1fr)); overflow: auto; }
   .share { grid-template-columns: minmax(0, 1fr); grid-template-rows: 165px minmax(320px, 1fr) auto; overflow: auto; }
-  header, footer { flex-wrap: wrap; }
+  header { flex-wrap: wrap; }
 }
 </style>
