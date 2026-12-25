@@ -101,12 +101,13 @@
       <!-- 全屏 -->
       <template v-if="showFullscreenBtn">
         <button
-          title="全屏"
+          :title="isFullscreen ? '退出全屏' : '全屏'"
           class="grid h-7 w-7 place-items-center rounded text-white/70 transition-colors hover:bg-white/10 hover:text-white"
           data-menu-trigger
           @click="toggleFullscreen"
         >
-          <Maximize class="h-4 w-4" />
+          <Minimize v-if="isFullscreen" class="h-4 w-4" />
+          <Maximize v-else class="h-4 w-4" />
         </button>
       </template>
 
@@ -184,7 +185,7 @@
             data-menu-trigger
             @click="transportMenuOpen = !transportMenuOpen"
           >
-            <Wifi class="h-4 w-4" />
+            <Network class="h-4 w-4" />
           </button>
           <div v-if="transportMenuOpen" class="menu-popover absolute bottom-full left-0 mb-2 min-w-[110px] rounded-md border border-white/10 bg-neutral-900/95 py-1 text-xs shadow-xl backdrop-blur-sm">
             <div
@@ -871,8 +872,8 @@
           data-menu-trigger
           @click="toggleRecord"
         >
-          <CircleStop v-if="isRecording" class="h-4 w-4" />
-          <Video v-else class="h-4 w-4" />
+          <StopRecording v-if="isRecording" class="h-4 w-4" />
+          <Record v-else class="h-4 w-4 text-red-400" />
         </button>
       </template>
 
@@ -934,13 +935,14 @@ import {
   Focus,
   Camera,
   Check,
-  Video,
-  CircleStop,
+  Record,
+  StopRecording,
   Maximize,
+  Minimize,
   RotateCw,
   Info,
   Layers,
-  Wifi,
+  Network,
   Move,
   Bookmark,
   BookmarkPlus,

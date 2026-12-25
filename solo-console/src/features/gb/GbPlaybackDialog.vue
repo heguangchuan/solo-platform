@@ -23,7 +23,7 @@ import {
   Info,
   Volume2,
   VolumeX,
-  Maximize2,
+  Maximize,
   Camera,
   Check,
 } from './gbPlayerIcons'
@@ -822,7 +822,7 @@ function onPlayerTimeout() {
                 title="全屏"
                 @click="playerRef?.fullscreen?.()"
               >
-                <Maximize2 class="w-4 h-4" />
+                <Maximize class="w-4 h-4" />
               </button>
             </div>
           </div>
