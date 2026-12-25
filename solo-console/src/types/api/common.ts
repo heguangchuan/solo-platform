@@ -7,6 +7,27 @@ export interface Result<T = unknown> {
   data: T
 }
 
+/** 点播失败结构化诊断 */
+export interface PlayDiagnosis {
+  category: string
+  title: string
+  detail: string
+  advice: string[]
+  lowerPlatform: boolean
+  lowerPlatformName?: string | null
+  trace?: {
+    deviceId?: string
+    channelId?: string
+    streamId?: string
+    callId?: string
+    ssrc?: string
+    rtpPort?: number | null
+    mediaServerId?: string
+    transport?: string
+    streamNumber?: string | null
+  } | null
+}
+
 /** 分页结果 */
 export interface PageResult<T = unknown> {
   total: number

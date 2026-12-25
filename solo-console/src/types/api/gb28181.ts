@@ -351,6 +351,7 @@ export interface GbPlayStopRequest {
 /** 点播结果（前端按播放器能力挑一个 URL） */
 export interface GbPlayResult {
   streamId: string
+  callId?: string
   app: string
   mediaServerId: string
   ssrc: string

@@ -10,6 +10,9 @@ public class PlayResultResponse {
     @Schema(description = "流 ID（约定 <deviceId>_<channelId>，停止点播时回传）")
     private String streamId;
 
+    @Schema(description = "SIP Call-ID（链路排查用）")
+    private String callId;
+
     @Schema(description = "流应用名，固定 rtp")
     private String app;
 

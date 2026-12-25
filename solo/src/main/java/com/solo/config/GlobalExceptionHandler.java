@@ -1,5 +1,6 @@
 package com.solo.config;
 
+import com.solo.common.PlayDiagnosisException;
 import com.solo.common.Result;
 import com.solo.common.ServiceException;
 import com.solo.system.constant.SystemConstants;
@@ -22,6 +23,23 @@ import java.nio.charset.StandardCharsets;
 public class GlobalExceptionHandler {
 
     private final ConsoleFrontend consoleFrontend;
+
+    @ExceptionHandler(PlayDiagnosisException.class)
+    public ResponseEntity<Result<com.solo.gb28181.response.PlayDiagnosis>> handlePlayDiagnosis(PlayDiagnosisException e) {
+        log.warn("[全局异常] 点播诊断 编码:{} 错误:{} 分类:{}",
+                e.getCode(), e.getMessage(), e.getDiagnosis() == null ? "-" : e.getDiagnosis().getCategory());
+        Result<com.solo.gb28181.response.PlayDiagnosis> body =
+                Result.error(e.getCode(), e.getMessage(), e.getDiagnosis());
+        return switch (e.getCode()) {
+            case SystemConstants.HTTP_BAD_REQUEST,
+                 SystemConstants.HTTP_UNAUTHORIZED,
+                 SystemConstants.HTTP_FORBIDDEN,
+                 SystemConstants.HTTP_NOT_FOUND,
+                 SystemConstants.HTTP_TOO_MANY_REQUESTS,
+                 SystemConstants.HTTP_INTERNAL_ERROR -> ResponseEntity.status(e.getCode()).body(body);
+            default -> ResponseEntity.ok(body);
+        };
+    }
 
     @ExceptionHandler(ServiceException.class)
     public ResponseEntity<Result<Void>> handleServiceException(ServiceException e) {

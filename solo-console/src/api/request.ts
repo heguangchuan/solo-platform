@@ -4,10 +4,29 @@ import axios, {
   type InternalAxiosRequestConfig,
   type AxiosResponse,
 } from 'axios'
-import type { Result, TokenPair } from '@/types/api'
+import type { PlayDiagnosis, Result, TokenPair } from '@/types/api'
 import { useAuthStore } from '@/stores/auth'
 import { useTabsStore } from '@/stores/tabs'
 import { useToastStore } from '@/stores/toast'
+
+/** 携带结构化诊断的客户端错误（点播失败等场景供 UI 展示精确原因） */
+export class DiagnosedError extends Error {
+  diagnosis?: PlayDiagnosis
+  constructor(message: string, diagnosis?: PlayDiagnosis) {
+    super(message)
+    this.name = 'DiagnosedError'
+    this.diagnosis = diagnosis
+  }
+}
+
+/** 失败响应的 data 承载结构化诊断时识别出来（普通业务失败 data 为 null） */
+function asDiagnosis(data: unknown): PlayDiagnosis | undefined {
+  if (!data || typeof data !== 'object') return undefined
+  const d = data as Partial<PlayDiagnosis>
+  return typeof d.category === 'string' && typeof d.title === 'string' && Array.isArray(d.advice)
+    ? (d as PlayDiagnosis)
+    : undefined
+}
 
 const WHITE_LIST = ['/api/auth/login', '/api/auth/refresh']
 
@@ -57,7 +76,7 @@ service.interceptors.response.use(
     const result = response.data
     if (result.code === 200) return result as unknown as AxiosResponse
     useToastStore().error(result.message || '请求失败')
-    return Promise.reject(new Error(result.message || '请求失败'))
+    return Promise.reject(new DiagnosedError(result.message || '请求失败', asDiagnosis(result.data)))
   },
   async (error: unknown) => {
     const response = (error as { response?: AxiosResponse<Result> }).response
@@ -101,6 +120,17 @@ service.interceptors.response.use(
     }
 
     useToastStore().error(response.data?.message || '请求失败')
+    // HTTP 4xx/5xx 时 Result.data 可能承载结构化诊断，附到错误上供点播弹窗展示精确原因
+    const diagnosis = asDiagnosis(response.data?.data)
+    if (diagnosis) {
+      const diagnosed = new DiagnosedError(
+        response.data?.message || '请求失败',
+        diagnosis,
+      ) as DiagnosedError & { config?: InternalAxiosRequestConfig; response?: AxiosResponse<Result> }
+      diagnosed.config = config
+      diagnosed.response = response
+      return Promise.reject(diagnosed)
+    }
     return Promise.reject(error)
   },
 )
