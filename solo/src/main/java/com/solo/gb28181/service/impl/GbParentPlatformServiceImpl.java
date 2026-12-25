@@ -4,7 +4,13 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.solo.common.ServiceException;
+import com.solo.gb28181.config.Gb28181Properties;
 import com.solo.gb28181.entity.GbParentPlatform;
+import com.solo.gb28181.entity.GbPlatformGroup;
+import com.solo.gb28181.mapper.GbPlatformGroupMapper;
+import com.solo.gb28181.sip.SipLayer;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.transaction.support.TransactionTemplate;
 import com.solo.gb28181.mapper.GbParentPlatformMapper;
 import com.solo.gb28181.request.GbParentPlatformPageRequest;
 import com.solo.gb28181.service.GbParentPlatformService;
@@ -21,6 +27,37 @@ import java.util.List;
 public class GbParentPlatformServiceImpl extends ServiceImpl<GbParentPlatformMapper, GbParentPlatform> implements GbParentPlatformService {
 
     private final PlatformRegisterService platformRegisterService;
+
+    private final Gb28181Properties sip;
+    private final ObjectProvider<SipLayer> sipLayer;
+    private final GbPlatformGroupMapper groupMapper;
+    private final TransactionTemplate transactions;
+
+    private void ensureDefaultGroup(Long platformId) {
+        String id = sip.getId();
+        if (id == null || !id.matches("[0-9]{20}")) {
+            throw new ServiceException("本平台国标编码必须为20位数字");
+        }
+        String code = id.substring(0, 10) + "216" + id.substring(13);
+        if (groupMapper.exists(new LambdaQueryWrapper<GbPlatformGroup>()
+                .eq(GbPlatformGroup::getPlatformId, platformId)
+                .eq(GbPlatformGroup::getCode, code))) {
+            return;
+        }
+        String ip = sip.getIp();
+        if (ip == null || ip.isBlank() || ip.contains(",") || "0.0.0.0".equals(ip)) {
+            ip = sipLayer.getObject().getLocalIp(null);
+        }
+        if (ip == null || ip.isBlank()) {
+            throw new ServiceException("请配置本平台 SIP 服务器 IP");
+        }
+        GbPlatformGroup root = new GbPlatformGroup();
+        root.setPlatformId(platformId);
+        root.setParentId(0L);
+        root.setCode(code);
+        root.setName(ip.trim() + ":" + sip.getPort());
+        groupMapper.insert(root);
+    }
 
     @Override
     public Page<GbParentPlatform> pageQuery(GbParentPlatformPageRequest request) {
@@ -57,7 +94,10 @@ public class GbParentPlatformServiceImpl extends ServiceImpl<GbParentPlatformMap
         }
         // 新增时状态默认离线
         entity.setStatus(0);
-        save(entity);
+        transactions.executeWithoutResult(tx -> {
+            save(entity);
+            ensureDefaultGroup(entity.getId());
+        });
         log.info("[上级平台] 新增配置: serverGbId={} name={}", entity.getServerGbId(), entity.getName());
         platformRegisterService.register(entity);
     }
@@ -70,7 +110,10 @@ public class GbParentPlatformServiceImpl extends ServiceImpl<GbParentPlatformMap
         }
         // serverGbId 不可改（关联注册身份基准）
         entity.setServerGbId(exist.getServerGbId());
-        updateById(entity);
+        transactions.executeWithoutResult(tx -> {
+            if (!updateById(entity)) throw new ServiceException("上级平台更新失败");
+            ensureDefaultGroup(entity.getId());
+        });
         log.info("[上级平台] 编辑配置: serverGbId={}", exist.getServerGbId());
         platformRegisterService.register(entity);
     }
