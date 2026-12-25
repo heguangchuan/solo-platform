@@ -284,7 +284,7 @@ async function handleConfirm() {
 const rowActions = () => [
   { key: 'detail', label: '详情', icon: 'eye', tone: 'primary' as const },
   { key: 'edit', label: '编辑', icon: 'edit', tone: 'primary' as const },
-  { key: 'share', label: '推送目录', icon: 'folder', tone: 'primary' as const },
+  { key: 'share', label: '推送', icon: 'send', tone: 'primary' as const },
   { key: 'delete', label: '删除', icon: 'trash', tone: 'danger' as const },
 ]
 function handleRowAction(row: GbParentPlatform, key: string) {
@@ -419,7 +419,6 @@ onMounted(() => {
     <BaseModal
       v-model="localInfoOpen"
       title="本平台身份"
-      subtitle="把本平台身份提供给上级管理员，对方将本平台加入白名单后注册才会通过"
       width="520px"
     >
       <DetailList :rows="localRows" :columns="1" />
@@ -428,7 +427,7 @@ onMounted(() => {
           <template #icon><BaseIcon name="copy" :size="15" /></template>
           复制全部
         </el-button>
-        <el-button plain type="primary" @click="modalOpen = false">
+        <el-button plain type="primary" @click="localInfoOpen = false">
           <template #icon><BaseIcon name="close" :size="15" /></template>
           关闭
         </el-button>
@@ -458,7 +457,7 @@ onMounted(() => {
       subtitle="维护向上级平台推送的目录分组与通道"
       width="min(1100px, calc(100vw - 32px))"
     >
-      <div v-if="shareTarget" class="share-host">
+      <div v-if="shareOpen && shareTarget" class="share-host">
         <ShareDirectoryDialog :platform-id="shareTarget.id" />
       </div>
     </BaseModal>
@@ -567,6 +566,6 @@ onMounted(() => {
   font-variant-numeric: tabular-nums;
 }
 .share-host {
-  height: 620px;
+  height: clamp(340px, 64vh, 620px);
 }
 </style>

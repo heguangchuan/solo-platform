@@ -1,8 +1,10 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import BaseIcon from '@/components/aura/BaseIcon.vue'
 import ConfirmDialog from '@/components/aura/ConfirmDialog.vue'
-import GroupTreeNode from './GroupTreeNode.vue'
+import BaseModal from '@/components/aura/BaseModal.vue'
+import FormActions from '@/components/aura/FormActions.vue'
+import IdentityCell from '@/components/aura/IdentityCell.vue'
 import {
   getParentPlatformShareGroupTreeApi,
   savePlatformGroupApi,
@@ -37,7 +39,6 @@ async function onConfirmAction() {
   confirmAction.value = null
 }
 import type {
-  GbDeviceChannel,
   GbPlatformGroup,
   GbSharedChannel,
 } from '@/types/api'
@@ -49,28 +50,80 @@ const props = defineProps<{
 
 /* ---------------- 分组树 ---------------- */
 const tree = ref<GbPlatformGroup[]>([])
-const expanded = ref<Set<string>>(new Set())
-const selectedGroupId = ref('')
+const selected = ref<GbPlatformGroup>()
+const selectedGroupId = computed(() => selected.value?.id || '')
+const picker = ref(false)
+const keyword = ref('')
+const query = ref('')
+const page = ref(1)
+const tableKey = ref(0)
+const pageSize = 20
+const total = ref(0)
+const rows = ref<GbSharedChannel[]>([])
+const loading = ref(false)
+const saving = ref(false)
+const checked = ref<GbSharedChannel[]>([])
+let revision = 0
 
-const loadTree = async () => {
-  tree.value = (await getParentPlatformShareGroupTreeApi(props.platformId)).data
+const load = async (next = 1) => {
+  const current = ++revision
+  page.value = next
+  rows.value = []
+  if (!selectedGroupId.value) {
+    total.value = 0
+    loading.value = false
+    return
+  }
+  loading.value = true
+  try {
+    const api = picker.value ? getParentPlatformUnmountedChannelsApi : getParentPlatformSharedByGroupPageApi
+    const { data } = await api(props.platformId, selectedGroupId.value, {
+      page: next, pageSize, keyword: query.value || undefined,
+    })
+    if (current !== revision) return
+    rows.value = data.rows
+    total.value = data.total
+  } finally {
+    if (current === revision) loading.value = false
+  }
 }
 
-const onToggle = (id: string) => {
-  const next = new Set(expanded.value)
-  if (next.has(id)) next.delete(id)
-  else next.add(id)
-  expanded.value = next
-}
-
-const onSelectGroup = (id: string) => {
-  selectedGroupId.value = id
+const resetList = (selecting = false) => {
+  tableKey.value++
+  picker.value = selecting
+  checked.value = []
   keyword.value = ''
-  shared.value = []
-  sharedPage.value = 1
+  query.value = ''
+  total.value = 0
+  void load()
 }
 
-/* ---------------- 分组 CRUD（inline 表单） ---------------- */
+const search = () => {
+  query.value = keyword.value.trim()
+  void load()
+}
+
+const selectGroup = (node: GbPlatformGroup) => {
+  if (picker.value || saving.value || selectedGroupId.value === node.id) return
+  selected.value = node
+  resetList()
+}
+
+const loadTree = async (code = selected.value?.code) => {
+  tree.value = (await getParentPlatformShareGroupTreeApi(props.platformId)).data
+  const find = (nodes: GbPlatformGroup[]): GbPlatformGroup | undefined => {
+    for (const node of nodes) {
+      if (node.code === code) return node
+      const match = find(node.children ?? [])
+      if (match) return match
+    }
+  }
+  selected.value = find(tree.value) ?? tree.value[0]
+  resetList()
+}
+
+onMounted(() => loadTree())
+
 const groupFormOpen = ref(false)
 const groupIsEdit = ref(false)
 const groupSaving = ref(false)
@@ -102,7 +155,7 @@ const onEditGroup = (node: GbPlatformGroup) => {
 
 const validateGroup = () => {
   const e: Record<string, string> = {}
-  if (!groupForm.value.name.trim()) e.name = '请输入分组名称'
+  if (!groupForm.value.name.trim()) e.name = '请输入目录名称'
   if (!/^\d{10}(215|216)\d{7}$/.test(groupForm.value.code))
     e.code = '必须为 20 位数字，且第 11-13 位为 215 或 216'
   groupErrors.value = e
@@ -126,391 +179,177 @@ const onSubmitGroup = async () => {
       toast.success('新建成功')
     }
     groupFormOpen.value = false
-    await loadTree()
+    await loadTree(code)
   } finally {
     groupSaving.value = false
   }
 }
 
 const onDeleteGroup = (node: GbPlatformGroup) => {
-  askConfirm(`确定删除分组 “${node.name}” 吗？`, '不影响已挂载的通道记录。', '删除', async () => {
+  askConfirm(`确定删除目录 “${node.name}” 吗？`, '该目录的通道将解除挂载，原通道不会删除。', '删除', async () => {
     await deletePlatformGroupApi(props.platformId, node.id)
     toast.success('删除成功')
-    if (selectedGroupId.value === node.id) selectedGroupId.value = ''
     await loadTree()
   })
 }
 
 const onClearGroup = (node: GbPlatformGroup) => {
-  askConfirm(`确定清空分组 “${node.name}” 的挂载吗？`, '该分组下所有通道将被卸载。', '清空', async () => {
+  askConfirm(`确定清空目录 “${node.name}” 的挂载吗？`, '该目录下所有通道将被卸载。', '清空', async () => {
     const res = await clearSharesApi(props.platformId, node.id)
     toast.success(`已清空 ${res.data.cleared} 条`)
     if (selectedGroupId.value === node.id) {
-      shared.value = []
-      sharedTotal.value = 0
+      resetList()
     }
   })
 }
 
-/* ---------------- 已挂载列表 ---------------- */
-const shared = ref<GbSharedChannel[]>([])
-const sharedTotal = ref(0)
-const sharedPage = ref(1)
-const loadingShared = ref(false)
-const keyword = ref('')
-const sharedScroller = ref<HTMLElement>()
-const sharedSentinel = ref<HTMLElement>()
-const selectedIds = ref<Set<string>>(new Set())
-
-const displayName = (c: GbDeviceChannel) => c.name || c.reportName || c.channelId
-
-const loadShared = async (reset = false) => {
-  if (!selectedGroupId.value || loadingShared.value) return
-  if (reset) {
-    sharedPage.value = 1
-    shared.value = []
-    selectedIds.value = new Set()
-  }
-  loadingShared.value = true
+const saveSelection = async () => {
+  if (!checked.value.length || saving.value) return
+  saving.value = true
   try {
-    const res = await getParentPlatformSharedByGroupPageApi(
-      props.platformId,
-      selectedGroupId.value,
-      { page: sharedPage.value, pageSize: 30, keyword: keyword.value.trim() || undefined },
-    )
-    shared.value = [...shared.value, ...res.data.rows]
-    sharedTotal.value = res.data.total
-    if (shared.value.length < res.data.total) sharedPage.value += 1
-  } finally {
-    loadingShared.value = false
-  }
-}
-
-watch(selectedGroupId, () => loadShared(true))
-
-let kwTimer: ReturnType<typeof setTimeout> | null = null
-watch(keyword, () => {
-  if (kwTimer) clearTimeout(kwTimer)
-  kwTimer = setTimeout(() => loadShared(true), 250)
-})
-
-const allSelected = computed(
-  () => shared.value.length > 0 && shared.value.every((c) => selectedIds.value.has(c.id)),
-)
-
-const toggleAll = (v: boolean) => {
-  const next = new Set<string>()
-  if (v) shared.value.forEach((c) => next.add(c.id))
-  selectedIds.value = next
-}
-
-const toggleOne = (id: string, checked: boolean) => {
-  const next = new Set(selectedIds.value)
-  if (checked) next.add(id)
-  else next.delete(id)
-  selectedIds.value = next
-}
-
-const onUnmountSelected = () => {
-  if (selectedIds.value.size === 0) {
-    toast.warning('请先勾选要卸载的通道')
-    return
-  }
-  const ids = new Set(selectedIds.value)
-  askConfirm(`确定卸载选中的 ${ids.size} 个通道吗？`, '不影响通道本身。', '卸载', async () => {
-    await Promise.all(
-      [...ids].map((id) => removeShareApi(props.platformId, selectedGroupId.value, id)),
-    )
-    toast.success('卸载成功')
-    shared.value = shared.value.filter((x) => !ids.has(x.id))
-    sharedTotal.value = Math.max(0, sharedTotal.value - ids.size)
-    selectedIds.value = new Set()
-  })
-}
-
-const onClearAll = () => {
-  askConfirm('确定清空该平台的全部挂载吗？', '所有分组下的通道都将被卸载。', '全部清空', async () => {
-    const res = await clearAllSharesByPlatformApi(props.platformId)
-    toast.success(`已清空 ${res.data.cleared} 条`)
-    shared.value = []
-    sharedTotal.value = 0
-    selectedIds.value = new Set()
-  })
-}
-
-const onPushCatalog = async () => {
-  await pushCatalogApi(props.platformId)
-  toast.success('已触发推送')
-}
-
-/* ---------------- 通道选择（覆盖面板） ---------------- */
-const pickerOpen = ref(false)
-const pickerItems = ref<GbDeviceChannel[]>([])
-const pickerPage = ref(1)
-const loadingPicker = ref(false)
-const pickerKeyword = ref('')
-const pickedIds = ref<Set<string>>(new Set())
-const adding = ref(false)
-const pickerScroller = ref<HTMLElement>()
-const pickerSentinel = ref<HTMLElement>()
-
-const loadPicker = async (reset = false) => {
-  if (!selectedGroupId.value || loadingPicker.value) return
-  if (reset) {
-    pickerPage.value = 1
-    pickerItems.value = []
-  }
-  loadingPicker.value = true
-  try {
-    const res = await getParentPlatformUnmountedChannelsApi(
-      props.platformId,
-      selectedGroupId.value,
-      { page: pickerPage.value, pageSize: 30, keyword: pickerKeyword.value.trim() || undefined },
-    )
-    pickerItems.value = [...pickerItems.value, ...res.data.rows]
-    if (pickerItems.value.length < res.data.total) pickerPage.value += 1
-  } finally {
-    loadingPicker.value = false
-  }
-}
-
-const openPicker = () => {
-  pickedIds.value = new Set()
-  pickerKeyword.value = ''
-  pickerOpen.value = true
-  loadPicker(true)
-}
-
-let pkTimer: ReturnType<typeof setTimeout> | null = null
-watch(pickerKeyword, () => {
-  if (pkTimer) clearTimeout(pkTimer)
-  pkTimer = setTimeout(() => loadPicker(true), 250)
-})
-
-const pickerAllOnPage = () =>
-  pickerItems.value.length > 0 &&
-  pickerItems.value.every((c) => pickedIds.value.has(c.id))
-
-const onPickerTogglePage = (v: boolean) => {
-  const next = new Set(pickedIds.value)
-  pickerItems.value.forEach((c) => {
-    if (v) next.add(c.id)
-    else next.delete(c.id)
-  })
-  pickedIds.value = next
-}
-
-const onPickOne = (id: string, checked: boolean) => {
-  const next = new Set(pickedIds.value)
-  if (checked) next.add(id)
-  else next.delete(id)
-  pickedIds.value = next
-}
-
-const onConfirmPicker = async () => {
-  if (pickedIds.value.size === 0) {
-    toast.warning('请先勾选要挂载的通道')
-    return
-  }
-  adding.value = true
-  try {
-    const res = await addSharesApi(props.platformId, selectedGroupId.value, {
-      resourceIds: [...pickedIds.value],
+    const { data } = await addSharesApi(props.platformId, selectedGroupId.value, {
+      resourceIds: checked.value.map(row => row.id),
     })
-    toast.success(`挂载成功，新增 ${res.data.added} 条`)
-    pickerOpen.value = false
-    loadShared(true)
+    toast.success(`已挂载 ${data.added} 个通道`)
+    resetList()
+  } catch (error) {
+    // 其他操作员可能已挂载所选通道，重新获取候选范围。
+    resetList(true)
+    throw error
   } finally {
-    adding.value = false
+    saving.value = false
   }
 }
 
-/* ---------------- observers ---------------- */
-let sharedObserver: IntersectionObserver | null = null
-let pickerObserver: IntersectionObserver | null = null
-
-const setupObservers = () => {
-  sharedObserver = new IntersectionObserver(
-    (entries) => {
-      if (entries[0].isIntersecting) loadShared(false)
-    },
-    { root: sharedScroller.value, rootMargin: '60px' },
-  )
-  if (sharedSentinel.value) sharedObserver.observe(sharedSentinel.value)
-
-  pickerObserver = new IntersectionObserver(
-    (entries) => {
-      if (entries[0].isIntersecting) loadPicker(false)
-    },
-    { root: pickerScroller.value, rootMargin: '60px' },
-  )
-  if (pickerSentinel.value) pickerObserver.observe(pickerSentinel.value)
+const removeSelected = () => {
+  const ids = checked.value.map(row => row.id)
+  const group = selectedGroupId.value
+  askConfirm(`卸载已选的 ${ids.length} 个通道？`, '通道仍保留在设备中。', '卸载', async () => {
+    try {
+      await Promise.all(ids.map(id => removeShareApi(props.platformId, group, id)))
+      toast.success('卸载成功')
+    } finally {
+      resetList()
+    }
+  })
 }
 
-onMounted(async () => {
-  await loadTree()
-  setupObservers()
+const clearAll = () => askConfirm('清空全部目录的挂载？', '该上级平台的所有目录都将移除已挂载通道。', '全部清空', async () => {
+  await clearAllSharesByPlatformApi(props.platformId)
+  resetList()
+  toast.success('已清空全部挂载')
 })
 
-onBeforeUnmount(() => {
-  sharedObserver?.disconnect()
-  pickerObserver?.disconnect()
-  if (kwTimer) clearTimeout(kwTimer)
-  if (pkTimer) clearTimeout(pkTimer)
-})
+const push = async () => {
+  saving.value = true
+  try {
+    await pushCatalogApi(props.platformId)
+    toast.success('已触发推送')
+  } finally {
+    saving.value = false
+  }
+}
 </script>
 
 <template>
-  <div class="share-dialog">
-    <!-- 左右分栏 -->
-    <div class="share-dialog__body">
-      <!-- 左：分组树 -->
-      <div class="share-tree">
-        <div v-if="groupFormOpen" class="share-tree__form">
-          <el-input v-model="groupForm.name" maxlength="64" placeholder="分组名称" size="small" />
-          <el-input v-model="groupForm.code" maxlength="20" placeholder="分组编码（20位）" size="small" />
-          <p v-if="groupErrors.name" class="share-err">{{ groupErrors.name }}</p>
-          <p v-if="groupErrors.code" class="share-err">{{ groupErrors.code }}</p>
-          <div class="share-tree__form-actions">
-            <el-button size="small" @click="groupFormOpen = false">取消</el-button>
-            <el-button type="primary" size="small" :loading="groupSaving" @click="onSubmitGroup">确定</el-button>
-          </div>
-        </div>
-
-        <div class="share-tree__bar">
-          <span class="share-tree__bar-title">推送分组</span>
-          <el-button text title="新建顶级分组" @click="onCreateGroup('0')">
-            <template #icon><BaseIcon name="plus" :size="15" /></template>
-          </el-button>
-        </div>
-
-        <div class="share-tree__list">
-          <GroupTreeNode
-            v-for="node in tree"
-            :key="node.id"
-            :node="node"
-            :selected-id="selectedGroupId"
-            :expanded="expanded"
-            @select="onSelectGroup"
-            @toggle="onToggle"
-            @create-child="onCreateGroup"
-            @edit="onEditGroup"
-            @delete="onDeleteGroup"
-            @clear="onClearGroup"
-          />
-          <div v-if="!tree.length" class="share-empty">暂无分组，点右上角新建</div>
-        </div>
-      </div>
-
-      <!-- 右：通道列表 -->
-      <div class="share-channels">
-        <div class="share-channels__bar">
-          <template v-if="selectedGroupId">
-            <BaseIcon name="search" :size="14" class="share-muted" />
-            <el-input v-model="keyword" placeholder="名称 / 编码" size="small" class="share-kw" />
-            <span class="share-hint">共 {{ sharedTotal }} 条</span>
-          </template>
-          <template v-else>
-            <span class="share-hint">请先在左侧选择一个推送分组</span>
-          </template>
-          <span class="share-spacer" />
-          <el-button text title="清空平台全部挂载" @click="onClearAll">
-            <template #icon><BaseIcon name="rotate-ccw" :size="15" /></template>
-          </el-button>
-          <el-button text title="主动推送" @click="onPushCatalog">
-            <template #icon><BaseIcon name="send" :size="15" /></template>
-          </el-button>
-          <template v-if="selectedGroupId">
-            <el-button text title="卸载选中通道" @click="onUnmountSelected">
-              <template #icon><BaseIcon name="trash" :size="15" /></template>
-            </el-button>
-            <el-button size="small" plain @click="openPicker">
-              <template #icon><BaseIcon name="plus" :size="14" /></template>
-              添加
-            </el-button>
-          </template>
-        </div>
-
-        <div ref="sharedScroller" class="share-channels__list">
-          <table v-if="selectedGroupId" class="share-table">
-            <thead>
-              <tr>
-                <th class="share-table__check">
-                  <el-checkbox
-                    :model-value="allSelected"
-                    @update:model-value="toggleAll($event === true)"
-                  />
-                </th>
-                <th>通道名称</th>
-                <th>国标编码</th>
-                <th>推送码</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="c in shared" :key="c.id">
-                <td class="share-table__check">
-                  <el-checkbox
-                    :model-value="selectedIds.has(c.id)"
-                    @update:model-value="toggleOne(c.id, $event === true)"
-                  />
-                </td>
-                <td :title="displayName(c)" class="share-ellipsis">{{ displayName(c) }}</td>
-                <td class="share-mono">{{ c.channelId }}</td>
-                <td class="share-mono">{{ c.exposedCode || '—' }}</td>
-              </tr>
-            </tbody>
-          </table>
-
-          <div v-if="selectedGroupId && !loadingShared && shared.length === 0" class="share-empty">
-            该分组还没有挂载通道
-          </div>
-
-          <div ref="sharedSentinel" class="share-sentinel">
-            <BaseIcon v-if="loadingShared && shared.length" name="refresh" :size="15" class="share-spin" />
-          </div>
-        </div>
-
-        <!-- 通道选择覆盖面板 -->
-        <div v-if="pickerOpen" class="share-picker">
-          <div class="share-picker__bar">
-            <BaseIcon name="search" :size="14" class="share-muted" />
-            <el-input v-model="pickerKeyword" placeholder="名称 / 编码" size="small" class="share-kw" />
-            <span class="share-spacer" />
-            <el-checkbox :model-value="pickerAllOnPage()" @update:model-value="onPickerTogglePage($event === true)" />
-            <span class="share-hint">本页全选</span>
-          </div>
-
-          <div ref="pickerScroller" class="share-picker__list">
-            <label
-              v-for="c in pickerItems"
-              :key="c.id"
-              class="share-picker__item"
-            >
-              <el-checkbox
-                :model-value="pickedIds.has(c.id)"
-                @update:model-value="onPickOne(c.id, $event === true)"
-              />
-              <span class="share-ellipsis">{{ displayName(c) }}</span>
-              <span class="share-mono">{{ c.channelId }}</span>
-            </label>
-            <div v-if="!loadingPicker && pickerItems.length === 0" class="share-empty">
-              没有可挂载的通道
+  <div class="share">
+    <aside>
+      <header>
+        <strong>推送目录</strong>
+        <el-button link type="primary" :disabled="picker || saving" @click="onCreateGroup('0')">
+          <template #icon><BaseIcon name="plus" :size="15" /></template>新增
+        </el-button>
+      </header>
+      <el-scrollbar>
+        <el-tree :data="tree" node-key="id" :props="{ label: 'name' }" :current-node-key="selectedGroupId"
+          :highlight-current="false" :expand-on-click-node="false" default-expand-all empty-text="暂无目录"
+          @node-click="selectGroup">
+          <template #default="{ data }">
+            <div class="node" :class="{ active: data.id === selectedGroupId }">
+              <BaseIcon name="folder" :size="16" />
+              <span class="name" :title="data.name">{{ data.name }}<small>{{ data.code }}</small></span>
+              <el-dropdown trigger="click" :disabled="picker || saving" @click.stop>
+                <el-button text circle aria-label="目录操作" @click.stop><BaseIcon name="more" /></el-button>
+                <template #dropdown>
+                  <el-dropdown-menu>
+                    <el-dropdown-item @click="onCreateGroup(data.id)">新增子目录</el-dropdown-item>
+                    <el-dropdown-item @click="onEditGroup(data)">编辑</el-dropdown-item>
+                    <el-dropdown-item @click="onClearGroup(data)">清空挂载</el-dropdown-item>
+                    <el-dropdown-item divided @click="onDeleteGroup(data)">删除</el-dropdown-item>
+                  </el-dropdown-menu>
+                </template>
+              </el-dropdown>
             </div>
-            <div ref="pickerSentinel" class="share-sentinel">
-              <BaseIcon v-if="loadingPicker && pickerItems.length" name="refresh" :size="15" class="share-spin" />
-            </div>
-          </div>
-
-          <div class="share-picker__foot">
-            <span class="share-hint">已选 {{ pickedIds.size }} 条</span>
-            <span class="share-spacer" />
-            <el-button size="small" @click="pickerOpen = false">取消</el-button>
-            <el-button type="primary" size="small" :loading="adding" @click="onConfirmPicker">挂载</el-button>
-          </div>
-        </div>
+          </template>
+        </el-tree>
+      </el-scrollbar>
+    </aside>
+    <main>
+      <header>
+        <strong>{{ picker ? '选择未挂载通道' : '已挂载通道' }}</strong>
+        <span class="target">{{ selected?.name }}</span>
+        <template v-if="!picker">
+          <el-button type="primary" :disabled="!selected || saving" @click="resetList(true)">
+            <template #icon><BaseIcon name="plus" :size="15" /></template>挂载
+          </el-button>
+          <el-button type="danger" plain :disabled="!checked.length || saving" @click="removeSelected">
+            <template #icon><BaseIcon name="trash" :size="15" /></template>卸载
+          </el-button>
+        </template>
+      </header>
+      <form @submit.prevent="search">
+        <el-input v-model="keyword" clearable placeholder="通道名称 / 国标编码" :disabled="!selected" />
+        <el-button native-type="submit" :disabled="!selected">
+          <template #icon><BaseIcon name="search" :size="15" /></template>查询
+        </el-button>
+        <el-button :disabled="!selected" @click="keyword = ''; search()">
+          <template #icon><BaseIcon name="rotate-ccw" :size="15" /></template>重置
+        </el-button>
+      </form>
+      <div class="table">
+        <el-table :key="tableKey" v-loading="loading" :data="rows" row-key="id" height="100%"
+          :empty-text="!selected ? '请先新增目录' : query ? '没有匹配的通道' : picker ? '暂无可挂载通道' : '暂无已挂载通道'"
+          @selection-change="checked = $event">
+          <el-table-column type="selection" reserve-selection width="44" />
+          <el-table-column label="通道信息" show-overflow-tooltip>
+            <template #default="{ row }">
+              <IdentityCell icon="IconVideo" tone="violet" :title="row.name || row.reportName || '未命名通道'" :subtitle="row.channelId" />
+            </template>
+          </el-table-column>
+          <el-table-column prop="deviceId" label="设备编码" show-overflow-tooltip />
+          <el-table-column v-if="!picker" prop="exposedCode" label="推送编码" show-overflow-tooltip>
+            <template #default="{ row }">{{ row.exposedCode || row.channelId }}</template>
+          </el-table-column>
+        </el-table>
       </div>
+      <footer>
+        <span>已选 {{ checked.length }} / 共 {{ total }} 条</span>
+        <el-pagination small background :current-page="page" :page-size="pageSize" :total="total"
+          :pager-count="5" layout="prev, pager, next" @current-change="load" />
+      </footer>
+    </main>
+    <div class="actions">
+      <FormActions v-if="picker" :saving="saving" @cancel="!saving && resetList()" @save="saveSelection" />
+      <template v-else>
+        <el-button type="danger" link :disabled="!tree.length || saving" @click="clearAll">清空全部挂载</el-button>
+        <el-button type="primary" :loading="saving" :disabled="!tree.length" @click="push">
+          <template #icon><BaseIcon name="send" :size="15" /></template>推送
+        </el-button>
+      </template>
     </div>
+  </div>
 
+  <BaseModal v-model="groupFormOpen" :title="groupIsEdit ? '编辑目录' : '新增目录'" width="440px">
+    <el-form label-position="top" @submit.prevent="onSubmitGroup">
+      <el-form-item label="目录名称" required :error="groupErrors.name">
+        <el-input v-model="groupForm.name" maxlength="64" placeholder="请输入目录名称" @input="groupErrors.name = ''" />
+      </el-form-item>
+      <el-form-item label="国标编码" required :error="groupErrors.code">
+        <el-input v-model="groupForm.code" maxlength="20" placeholder="20 位编码，类型为 215 或 216" @input="groupErrors.code = ''" />
+      </el-form-item>
+    </el-form>
+    <template #footer><FormActions :saving="groupSaving" @cancel="groupFormOpen = false" @save="onSubmitGroup" /></template>
+  </BaseModal>
     <ConfirmDialog
       :model-value="!!confirmAction"
       :title="confirmAction?.title || ''"
@@ -521,176 +360,28 @@ onBeforeUnmount(() => {
       @update:model-value="(v: boolean) => { if (!v) confirmAction = null }"
       @confirm="onConfirmAction"
     />
-  </div>
 </template>
 
 <style scoped>
-.share-dialog {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  min-height: 0;
-}
-.share-dialog__body {
-  display: flex;
-  gap: 12px;
-  flex: 1;
-  min-height: 0;
-}
-.share-tree,
-.share-channels {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  overflow: hidden;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-}
-.share-tree {
-  width: 320px;
-  flex-shrink: 0;
-}
-.share-channels {
-  position: relative;
-  flex: 1;
-  min-width: 0;
-}
-.share-tree__form {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 8px;
-  border-bottom: 1px solid var(--border);
-}
-.share-tree__form-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 6px;
-}
-.share-err {
-  margin: 0;
-  font-size: 11px;
-  color: var(--danger);
-}
-.share-tree__bar,
-.share-channels__bar,
-.share-picker__bar {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  height: 36px;
-  flex-shrink: 0;
-  padding: 0 8px;
-  border-bottom: 1px solid var(--border);
-}
-.share-tree__bar-title {
-  flex: 1;
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--text-1);
-}
-.share-tree__list,
-.share-channels__list,
-.share-picker__list {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  padding: 6px;
-}
-.share-kw {
-  width: 160px;
-}
-.share-spacer {
-  flex: 1;
-}
-.share-muted,
-.share-hint {
-  color: var(--text-3);
-  font-size: 12px;
-}
-.share-empty {
-  padding: 36px 0;
-  text-align: center;
-  font-size: 12px;
-  color: var(--text-3);
-}
-.share-sentinel {
-  display: grid;
-  place-items: center;
-  padding: 8px;
-  color: var(--text-3);
-}
-.share-spin {
-  animation: share-spin 1s linear infinite;
-}
-@keyframes share-spin {
-  to { transform: rotate(360deg); }
-}
-.share-table {
-  width: 100%;
-  table-layout: fixed;
-  border-collapse: collapse;
-  font-size: 12px;
-}
-.share-table th {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  background: var(--surface-2);
-  color: var(--text-3);
-  font-weight: 400;
-  text-align: left;
-  padding: 8px 10px;
-}
-.share-table th:nth-child(2) { width: 160px; }
-.share-table th:nth-child(3) { width: 176px; }
-.share-table td {
-  padding: 8px 10px;
-  color: var(--text-1);
-  border-bottom: 1px solid var(--border-soft);
-}
-.share-table tbody tr:hover {
-  background: var(--surface-2);
-}
-.share-table__check {
-  width: 40px;
-}
-.share-ellipsis {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.share-mono {
-  font-family: var(--font-mono);
-  color: var(--text-3);
-}
-.share-picker {
-  position: absolute;
-  inset: 0;
-  z-index: 10;
-  display: flex;
-  flex-direction: column;
-  background: var(--surface);
-}
-.share-picker__item {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 8px;
-  border-radius: var(--radius-xs);
-  font-size: 12px;
-  cursor: pointer;
-}
-.share-picker__item:hover {
-  background: var(--surface-2);
-}
-.share-picker__foot {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  height: 40px;
-  flex-shrink: 0;
-  padding: 0 8px;
-  border-top: 1px solid var(--border);
+.share { display: grid; grid-template-columns: minmax(240px, 28%) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; gap: 14px; height: 100%; }
+aside, main { display: flex; flex-direction: column; min-height: 0; border: 1px solid var(--border); border-radius: var(--radius-md); overflow: hidden; }
+header, footer, form, .actions, .node { display: flex; align-items: center; }
+header, footer { justify-content: space-between; padding: 0 14px; min-height: 52px; }
+header { background: var(--surface-2); border-bottom: 1px solid var(--border-soft); font-size: 14px; }
+aside :deep(.el-tree-node__content) { height: 54px; }
+.node { gap: 8px; padding: 5px 6px; flex: 1; min-width: 0; border-radius: var(--radius-sm); }
+.node.active { color: var(--primary); background: var(--primary-soft); }
+.name, .target { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+small, footer, .target { font-size: 12px; color: var(--text-3); }
+small { display: block; margin-top: 3px; font-family: var(--font-mono); }
+.target { margin: 0 10px; }
+form { padding: 12px 14px; }
+form .el-input { max-width: 260px; margin-right: 10px; }
+.table { flex: 1; min-height: 0; }
+.actions { grid-column: 1 / -1; justify-content: flex-end; }
+.actions > .el-button:first-child { margin-right: auto; }
+@media (max-width: 800px) {
+  .share { grid-template-columns: minmax(0, 1fr); grid-template-rows: 165px minmax(320px, 1fr) auto; overflow: auto; }
+  header, footer { flex-wrap: wrap; }
 }
 </style>
