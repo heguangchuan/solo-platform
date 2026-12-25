@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import BaseIcon from '@/components/aura/BaseIcon.vue'
 import ConfirmDialog from '@/components/aura/ConfirmDialog.vue'
 import BaseModal from '@/components/aura/BaseModal.vue'
@@ -52,59 +52,61 @@ const props = defineProps<{
 const tree = ref<GbPlatformGroup[]>([])
 const selected = ref<GbPlatformGroup>()
 const selectedGroupId = computed(() => selected.value?.id || '')
-const picker = ref(false)
 const keyword = ref('')
 const query = ref('')
-const page = ref(1)
-const tableKey = ref(0)
-const pageSize = 20
-const total = ref(0)
-const rows = ref<GbSharedChannel[]>([])
-const loading = ref(false)
 const saving = ref(false)
-const checked = ref<GbSharedChannel[]>([])
-let revision = 0
+const pageSize = 20
+const panels = reactive([false, true].map(mounted => ({
+  mounted, page: 1, total: 0, loading: false, revision: 0, key: 0,
+  rows: [] as GbSharedChannel[], checked: [] as GbSharedChannel[],
+})))
+type Panel = typeof panels[number]
 
-const load = async (next = 1) => {
-  const current = ++revision
-  page.value = next
-  rows.value = []
+const load = async (panel: Panel, page = 1): Promise<void> => {
+  const revision = ++panel.revision
+  panel.page = page
+  panel.rows = []
   if (!selectedGroupId.value) {
-    total.value = 0
-    loading.value = false
+    panel.loading = false
     return
   }
-  loading.value = true
+  panel.loading = true
   try {
-    const api = picker.value ? getParentPlatformUnmountedChannelsApi : getParentPlatformSharedByGroupPageApi
+    const api = panel.mounted ? getParentPlatformSharedByGroupPageApi : getParentPlatformUnmountedChannelsApi
     const { data } = await api(props.platformId, selectedGroupId.value, {
-      page: next, pageSize, keyword: query.value || undefined,
+      page, pageSize, keyword: query.value || undefined,
     })
-    if (current !== revision) return
-    rows.value = data.rows
-    total.value = data.total
+    if (revision !== panel.revision) return
+    panel.total = data.total
+    const last = Math.max(1, Math.ceil(data.total / pageSize))
+    if (page > last) return load(panel, last)
+    panel.rows = data.rows
   } finally {
-    if (current === revision) loading.value = false
+    if (revision === panel.revision) panel.loading = false
   }
 }
 
-const resetList = (selecting = false) => {
-  tableKey.value++
-  picker.value = selecting
-  checked.value = []
-  keyword.value = ''
-  query.value = ''
-  total.value = 0
-  void load()
+const refresh = (firstPage = false) => {
+  for (const panel of panels) {
+    panel.key++
+    panel.checked = []
+    if (firstPage) panel.total = 0
+    void load(panel, firstPage ? 1 : panel.page)
+  }
 }
 
 const search = () => {
   query.value = keyword.value.trim()
-  void load()
+  refresh(true)
+}
+
+const resetList = () => {
+  keyword.value = ''
+  search()
 }
 
 const selectGroup = (node: GbPlatformGroup) => {
-  if (picker.value || saving.value || selectedGroupId.value === node.id) return
+  if (saving.value || selectedGroupId.value === node.id) return
   selected.value = node
   resetList()
 }
@@ -203,35 +205,23 @@ const onClearGroup = (node: GbPlatformGroup) => {
   })
 }
 
-const saveSelection = async () => {
-  if (!checked.value.length || saving.value) return
+const changeMount = async (panel: Panel, channels: GbSharedChannel[]) => {
+  const groupId = selectedGroupId.value
+  if (!groupId || saving.value || !channels.length) return
   saving.value = true
   try {
-    const { data } = await addSharesApi(props.platformId, selectedGroupId.value, {
-      resourceIds: checked.value.map(row => row.id),
-    })
-    toast.success(`已挂载 ${data.added} 个通道`)
-    resetList()
-  } catch (error) {
-    // 其他操作员可能已挂载所选通道，重新获取候选范围。
-    resetList(true)
-    throw error
+    const resourceIds = channels.map(row => row.id)
+    if (panel.mounted) {
+      for (const id of resourceIds) await removeShareApi(props.platformId, groupId, id)
+      toast.success('已取消挂载')
+    } else {
+      const { data } = await addSharesApi(props.platformId, groupId, { resourceIds })
+      toast.success(`已挂载 ${data.added} 个通道`)
+    }
   } finally {
     saving.value = false
+    refresh()
   }
-}
-
-const removeSelected = () => {
-  const ids = checked.value.map(row => row.id)
-  const group = selectedGroupId.value
-  askConfirm(`卸载已选的 ${ids.length} 个通道？`, '通道仍保留在设备中。', '卸载', async () => {
-    try {
-      await Promise.all(ids.map(id => removeShareApi(props.platformId, group, id)))
-      toast.success('卸载成功')
-    } finally {
-      resetList()
-    }
-  })
 }
 
 const clearAll = () => askConfirm('清空全部目录的挂载？', '该上级平台的所有目录都将移除已挂载通道。', '全部清空', async () => {
@@ -256,7 +246,7 @@ const push = async () => {
     <aside>
       <header>
         <strong>推送目录</strong>
-        <el-button link type="primary" :disabled="picker || saving" @click="onCreateGroup('0')">
+        <el-button link type="primary" :disabled="saving" @click="onCreateGroup('0')">
           <template #icon><BaseIcon name="plus" :size="15" /></template>新增
         </el-button>
       </header>
@@ -266,15 +256,15 @@ const push = async () => {
           @node-click="selectGroup">
           <template #default="{ data }">
             <div class="node" :class="{ active: data.id === selectedGroupId }">
-              <BaseIcon name="folder" :size="16" />
-              <span class="name" :title="data.name">{{ data.name }}<small>{{ data.code }}</small></span>
-              <el-dropdown trigger="click" :disabled="picker || saving" @click.stop>
+
+              <span class="name" :title="data.name">{{ data.name }}</span>
+              <el-dropdown trigger="click" :disabled="saving" @click.stop>
                 <el-button text circle aria-label="目录操作" @click.stop><BaseIcon name="more" /></el-button>
                 <template #dropdown>
                   <el-dropdown-menu>
-                    <el-dropdown-item @click="onCreateGroup(data.id)">新增子目录</el-dropdown-item>
+                    <el-dropdown-item @click="onCreateGroup(data.id)">新增</el-dropdown-item>
                     <el-dropdown-item @click="onEditGroup(data)">编辑</el-dropdown-item>
-                    <el-dropdown-item @click="onClearGroup(data)">清空挂载</el-dropdown-item>
+                    <el-dropdown-item @click="onClearGroup(data)">清空</el-dropdown-item>
                     <el-dropdown-item divided @click="onDeleteGroup(data)">删除</el-dropdown-item>
                   </el-dropdown-menu>
                 </template>
@@ -285,57 +275,56 @@ const push = async () => {
       </el-scrollbar>
     </aside>
     <main>
-      <header>
-        <strong>{{ picker ? '选择未挂载通道' : '已挂载通道' }}</strong>
-        <span class="target">{{ selected?.name }}</span>
-        <template v-if="!picker">
-          <el-button type="primary" :disabled="!selected || saving" @click="resetList(true)">
-            <template #icon><BaseIcon name="plus" :size="15" /></template>挂载
-          </el-button>
-          <el-button type="danger" plain :disabled="!checked.length || saving" @click="removeSelected">
-            <template #icon><BaseIcon name="trash" :size="15" /></template>卸载
-          </el-button>
-        </template>
-      </header>
-      <form @submit.prevent="search">
+      <form class="search" @submit.prevent="search">
         <el-input v-model="keyword" clearable placeholder="通道名称 / 国标编码" :disabled="!selected" />
         <el-button native-type="submit" :disabled="!selected">
           <template #icon><BaseIcon name="search" :size="15" /></template>查询
         </el-button>
-        <el-button :disabled="!selected" @click="keyword = ''; search()">
+        <el-button :disabled="!selected" @click="resetList()">
           <template #icon><BaseIcon name="rotate-ccw" :size="15" /></template>重置
         </el-button>
       </form>
-      <div class="table">
-        <el-table :key="tableKey" v-loading="loading" :data="rows" row-key="id" height="100%"
-          :empty-text="!selected ? '请先新增目录' : query ? '没有匹配的通道' : picker ? '暂无可挂载通道' : '暂无已挂载通道'"
-          @selection-change="checked = $event">
-          <el-table-column type="selection" reserve-selection width="44" />
-          <el-table-column label="通道信息" show-overflow-tooltip>
-            <template #default="{ row }">
-              <IdentityCell icon="IconVideo" tone="violet" :title="row.name || row.reportName || '未命名通道'" :subtitle="row.channelId" />
-            </template>
-          </el-table-column>
-          <el-table-column prop="deviceId" label="设备编码" show-overflow-tooltip />
-          <el-table-column v-if="!picker" prop="exposedCode" label="推送编码" show-overflow-tooltip>
-            <template #default="{ row }">{{ row.exposedCode || row.channelId }}</template>
-          </el-table-column>
-        </el-table>
+      <div class="channels">
+        <section v-for="panel in panels" :key="String(panel.mounted)">
+          <header>
+            <strong>{{ panel.mounted ? '已挂载' : '可挂载' }} · {{ panel.total }}</strong>
+            <el-button v-if="panel.checked.length" link :type="panel.mounted ? 'danger' : 'primary'"
+              :disabled="saving || panel.loading" @click="changeMount(panel, panel.checked)">
+              {{ panel.mounted ? '批量取消' : '批量挂载' }} ({{ panel.checked.length }})
+            </el-button>
+          </header>
+          <div class="table">
+            <el-table :key="panel.key" v-loading="panel.loading" :data="panel.rows" row-key="id" height="100%"
+              :empty-text="!selected ? '请先新增目录' : query ? '没有匹配的通道' : panel.mounted ? '该目录暂无通道' : '暂无可挂载通道'"
+              @selection-change="panel.checked = $event">
+              <el-table-column type="selection" reserve-selection width="38" />
+              <el-table-column label="通道信息">
+                <template #default="{ row }">
+                  <div :title="[row.name || row.reportName, row.deviceId, row.exposedCode].filter(Boolean).join(' · ')">
+                    <IdentityCell icon="IconVideo" tone="violet" :title="row.name || row.reportName || '未命名通道'" :subtitle="row.channelId" />
+                  </div>
+                </template>
+              </el-table-column>
+              <el-table-column label="操作" width="66">
+                <template #default="{ row }">
+                  <el-button link :type="panel.mounted ? 'danger' : 'primary'" :disabled="saving"
+                    @click="changeMount(panel, [row])">{{ panel.mounted ? '取消' : '挂载' }}</el-button>
+                </template>
+              </el-table-column>
+            </el-table>
+          </div>
+          <footer>
+            <el-pagination small background :current-page="panel.page" :page-size="pageSize" :total="panel.total"
+              :pager-count="5" layout="prev, pager, next" @current-change="load(panel, $event)" />
+          </footer>
+        </section>
       </div>
-      <footer>
-        <span>已选 {{ checked.length }} / 共 {{ total }} 条</span>
-        <el-pagination small background :current-page="page" :page-size="pageSize" :total="total"
-          :pager-count="5" layout="prev, pager, next" @current-change="load" />
-      </footer>
     </main>
     <div class="actions">
-      <FormActions v-if="picker" :saving="saving" @cancel="!saving && resetList()" @save="saveSelection" />
-      <template v-else>
-        <el-button type="danger" link :disabled="!tree.length || saving" @click="clearAll">清空全部挂载</el-button>
-        <el-button type="primary" :loading="saving" :disabled="!tree.length" @click="push">
-          <template #icon><BaseIcon name="send" :size="15" /></template>推送
-        </el-button>
-      </template>
+      <el-button type="danger" link :disabled="!tree.length || saving" @click="clearAll">清空全部挂载</el-button>
+      <el-button type="primary" :loading="saving" :disabled="!tree.length" @click="push">
+        <template #icon><BaseIcon name="send" :size="15" /></template>推送
+      </el-button>
     </div>
   </div>
 
@@ -363,24 +352,27 @@ const push = async () => {
 </template>
 
 <style scoped>
-.share { display: grid; grid-template-columns: minmax(240px, 28%) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; gap: 14px; height: 100%; }
+.share { display: grid; grid-template-columns: minmax(200px, 22%) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; gap: 14px; height: 100%; }
 aside, main { display: flex; flex-direction: column; min-height: 0; border: 1px solid var(--border); border-radius: var(--radius-md); overflow: hidden; }
-header, footer, form, .actions, .node { display: flex; align-items: center; }
+header, footer, .search, .actions, .node { display: flex; align-items: center; }
 header, footer { justify-content: space-between; padding: 0 14px; min-height: 52px; }
 header { background: var(--surface-2); border-bottom: 1px solid var(--border-soft); font-size: 14px; }
-aside :deep(.el-tree-node__content) { height: 54px; }
+aside :deep(.el-tree-node__content) { height: 38px; }
 .node { gap: 8px; padding: 5px 6px; flex: 1; min-width: 0; border-radius: var(--radius-sm); }
 .node.active { color: var(--primary); background: var(--primary-soft); }
 .name, .target { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
-small, footer, .target { font-size: 12px; color: var(--text-3); }
-small { display: block; margin-top: 3px; font-family: var(--font-mono); }
-.target { margin: 0 10px; }
-form { padding: 12px 14px; }
-form .el-input { max-width: 260px; margin-right: 10px; }
+footer { font-size: 12px; color: var(--text-3); }
+.search { padding: 12px 14px; }
+.search .el-input { max-width: 260px; margin-right: 10px; }
+.channels { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.channels section { display: flex; flex-direction: column; min-height: 0; }
+.channels section + section { border-left: 1px solid var(--border); }
+.channels footer { justify-content: center; }
 .table { flex: 1; min-height: 0; }
 .actions { grid-column: 1 / -1; justify-content: flex-end; }
 .actions > .el-button:first-child { margin-right: auto; }
-@media (max-width: 800px) {
+@media (max-width: 960px) {
+  .channels { grid-template-columns: 1fr; grid-template-rows: repeat(2, minmax(320px, 1fr)); overflow: auto; }
   .share { grid-template-columns: minmax(0, 1fr); grid-template-rows: 165px minmax(320px, 1fr) auto; overflow: auto; }
   header, footer { flex-wrap: wrap; }
 }
