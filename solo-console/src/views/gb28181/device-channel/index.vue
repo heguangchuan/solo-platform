@@ -132,6 +132,7 @@ const recordOpen = ref(false)
 const recordChannel = ref<GbDeviceChannel | null>(null)
 const recordLoading = ref(false)
 const recordConfirm = ref(false)
+const stopRecordTarget = ref<GbDeviceChannel | null>(null)
 
 const detailRows = computed<DetailRow[]>(() => {
   const c = detailChannel.value
@@ -197,23 +198,19 @@ const canStartRecording = computed(() => {
   return !!c && !!c.deviceId && c.parental !== 1 && c.status === 'ON'
 })
 
-const recordStatusText = computed(() => {
-  const c = recordChannel.value
-  if (!c) return '未录制'
-  return c.recordStatus === 'INVITING'
-    ? '连接中'
-    : c.recordStreamId
-      ? '录制中'
-      : '未录制'
-})
+function askStopRecord(row: GbDeviceChannel) {
+  stopRecordTarget.value = row
+  recordConfirm.value = true
+}
 
 async function confirmStopRecord() {
-  const streamId = recordChannel.value?.recordStreamId
-  if (!streamId || recordLoading.value) return
+  const target = stopRecordTarget.value
+  const streamId = target?.recordStreamId
+  if (!target || !streamId || recordLoading.value) return
   recordLoading.value = true
   try {
     await stopCloudRecordApi(streamId)
-    onRecordChanged(recordChannel.value!.id, undefined, undefined)
+    onRecordChanged(target.id, undefined, undefined)
     toast.success('已停止云端录制')
     recordConfirm.value = false
   } catch {
@@ -223,14 +220,9 @@ async function confirmStopRecord() {
   }
 }
 
-async function onToggleRecord() {
+async function onStartRecord() {
   const c = recordChannel.value
-  if (!c || recordLoading.value) return
-  if (c.recordStreamId) {
-    recordConfirm.value = true
-    return
-  }
-  if (!canStartRecording.value) return
+  if (!c || recordLoading.value || !canStartRecording.value) return
   recordLoading.value = true
   try {
     const { data } = await startCloudRecordApi({
@@ -449,13 +441,20 @@ const rowActions = (row: GbDeviceChannel) => [
     tone: 'primary' as const,
     disabled: row.parental === 1,
   },
-  {
-    key: 'record',
-    label: '录制',
-    icon: 'circle',
-    tone: 'primary' as const,
-    disabled: row.parental === 1,
-  },
+  row.recordStreamId
+    ? {
+        key: 'stopRecord',
+        label: '停录',
+        icon: 'pause',
+        tone: 'danger' as const,
+      }
+    : {
+        key: 'record',
+        label: '录制',
+        icon: 'circle',
+        tone: 'primary' as const,
+        disabled: row.parental === 1,
+      },
   { key: 'edit', label: '编辑', icon: 'edit', tone: 'primary' as const },
   { key: 'delete', label: '删除', icon: 'trash', tone: 'danger' as const },
 ]
@@ -465,6 +464,7 @@ function handleRowAction(row: GbDeviceChannel, key: string) {
   else if (key === 'play') openPlay(row)
   else if (key === 'playback') openPlayback(row)
   else if (key === 'record') openRecord(row)
+  else if (key === 'stopRecord') askStopRecord(row)
   else if (key === 'edit') openEdit(row)
   else if (key === 'delete') askDelete(row)
 }
@@ -691,35 +691,29 @@ onMounted(() => {
       :channel="playbackChannel"
     />
 
-    <!-- 录制弹窗（云端录制开启 / 停止） -->
+    <!-- 录制弹窗（开启云端录制） -->
     <BaseModal
       v-model="recordOpen"
       :title="recordChannel ? `录制 · ${displayName(recordChannel)}` : '云端录制'"
-      subtitle="对该通道开启或停止云端录制"
+      subtitle="对该通道开启云端录制"
       width="480px"
       @update:model-value="(v: boolean) => { if (!v) recordChannel = null }"
     >
       <div class="record-panel">
-        <div class="record-panel__meta">
-          <strong>云端录制</strong>
-          <span>{{ recordStatusText }}</span>
-        </div>
         <p class="record-panel__desc">
-          录制通道实时视频并保存为云端录像文件，可在「云端录像」页面回放与下载。
+          录制通道实时视频并保存为云端录像文件，可在「云端录像」页面回放与下载。录制中可在行操作点击「停录」结束。
         </p>
       </div>
       <template #footer>
         <el-button
           plain
-          :type="recordChannel?.recordStreamId ? 'danger' : 'primary'"
+          type="primary"
           :loading="recordLoading"
-          :disabled="!recordChannel?.recordStreamId && !canStartRecording"
-          @click="onToggleRecord"
+          :disabled="!canStartRecording"
+          @click="onStartRecord"
         >
-          <template #icon>
-            <BaseIcon :name="recordChannel?.recordStreamId ? 'pause' : 'circle'" :size="15" />
-          </template>
-          {{ recordChannel?.recordStreamId ? '停止录制' : '录制' }}
+          <template #icon><BaseIcon name="circle" :size="15" /></template>
+          录制
         </el-button>
         <el-button plain @click="recordOpen = false">
           <template #icon><BaseIcon name="close" :size="15" /></template>
@@ -728,12 +722,12 @@ onMounted(() => {
       </template>
     </BaseModal>
 
-    <!-- 停止录制确认 -->
+    <!-- 停录确认 -->
     <ConfirmDialog
       v-model="recordConfirm"
       title="停止云端录制"
       message="确定停止该通道的云端录制吗？已生成的录像文件会保留。"
-      confirm-text="确认停止"
+      confirm-text="停录"
       tone="danger"
       icon="pause"
       :loading="recordLoading"
@@ -861,19 +855,6 @@ onMounted(() => {
   display: flex;
   flex-direction: column;
   gap: 10px;
-}
-
-.record-panel__meta {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  font-size: 14px;
-  color: var(--text-1);
-}
-
-.record-panel__meta span {
-  font-size: 12px;
-  color: var(--text-3);
 }
 
 .record-panel__desc {
