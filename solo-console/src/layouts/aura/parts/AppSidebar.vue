@@ -147,8 +147,8 @@ function closeMobile() {
     <!-- 双列布局：左列一级模块图标栏 + 右列页面面板 -->
     <template v-if="isDual">
       <div class="side-rail">
-        <RouterLink to="/" class="rail__brand" aria-label="Aura Admin 首页" @click="closeMobile">
-          <span class="brand__mark" aria-hidden="true">A</span>
+        <RouterLink to="/" class="rail__brand" aria-label="Solo 视频管理平台 首页" @click="closeMobile">
+          <span class="brand__mark" aria-hidden="true">S</span>
         </RouterLink>
 
         <nav class="rail-nav" aria-label="模块切换">
@@ -190,8 +190,8 @@ function closeMobile() {
 
       <div v-show="!isCollapsed" class="side-panel">
         <div class="panel-brand">
-          <RouterLink to="/" class="brand__link" aria-label="Aura Admin 首页" @click="closeMobile">
-            <span class="brand__text"><strong>Aura Admin</strong></span>
+          <RouterLink to="/" class="brand__link" aria-label="Solo 视频管理平台 首页" @click="closeMobile">
+            <span class="brand__text"><strong>Solo 视频管理平台</strong></span>
           </RouterLink>
           <button type="button" class="brand__close" aria-label="关闭导航" @click="closeMobile">
             <BaseIcon name="close" :size="18" />
@@ -234,9 +234,9 @@ function closeMobile() {
     <!-- 左侧 / 侧边栏布局：单列手风琴菜单 -->
     <div v-else-if="isNested" v-show="!isCollapsed" class="side-single">
       <div v-if="isLeft" class="panel-brand panel-brand--single">
-        <RouterLink to="/" class="brand__link" aria-label="Aura Admin 首页" @click="closeMobile">
-          <span class="brand__mark brand__mark--single" aria-hidden="true">A</span>
-          <span class="brand__text"><strong>Aura Admin</strong></span>
+        <RouterLink to="/" class="brand__link" aria-label="Solo 视频管理平台 首页" @click="closeMobile">
+          <span class="brand__mark brand__mark--single" aria-hidden="true">S</span>
+          <span class="brand__text"><strong>Solo 视频管理平台</strong></span>
         </RouterLink>
         <button type="button" class="brand__close" aria-label="关闭导航" @click="closeMobile">
           <BaseIcon name="close" :size="18" />
@@ -288,9 +288,9 @@ function closeMobile() {
     <!-- 悬浮布局：一级模块列表 + 悬停浮层 -->
     <div v-else-if="isHover" v-show="!isCollapsed" class="side-single">
       <div class="panel-brand panel-brand--single">
-        <RouterLink to="/" class="brand__link" aria-label="Aura Admin 首页" @click="closeMobile">
-          <span class="brand__mark brand__mark--single" aria-hidden="true">A</span>
-          <span class="brand__text"><strong>Aura Admin</strong></span>
+        <RouterLink to="/" class="brand__link" aria-label="Solo 视频管理平台 首页" @click="closeMobile">
+          <span class="brand__mark brand__mark--single" aria-hidden="true">S</span>
+          <span class="brand__text"><strong>Solo 视频管理平台</strong></span>
         </RouterLink>
         <button type="button" class="brand__close" aria-label="关闭导航" @click="closeMobile">
           <BaseIcon name="close" :size="18" />

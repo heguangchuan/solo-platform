@@ -303,9 +303,9 @@ onBeforeUnmount(() => {
 <template>
   <header class="topbar">
     <div class="topbar__left">
-      <RouterLink v-if="showBrand" to="/" class="topbar-brand" aria-label="Aura Admin 首页">
-        <span class="topbar-brand__mark" aria-hidden="true">A</span>
-        <strong>Aura Admin</strong>
+      <RouterLink v-if="showBrand" to="/" class="topbar-brand" aria-label="Solo 视频管理平台 首页">
+        <span class="topbar-brand__mark" aria-hidden="true">S</span>
+        <strong>Solo 视频管理平台</strong>
       </RouterLink>
 
       <button

@@ -3,12 +3,13 @@ import { useAuthStore } from '@/stores/auth'
 import { useTabsStore } from '@/stores/tabs'
 
 let router: Router
+const APP_TITLE = 'Solo 视频管理平台'
 
 /** 静态路由：solo 无后端菜单体系，页面在 views/ 下按路径组织 */
 const routes: RouteRecordRaw[] = [
-  { path: '/login', name: 'login', component: () => import('@/views/LoginView.vue') },
-  { path: '/403', name: 'forbidden', component: () => import('@/views/ForbiddenView.vue') },
-  { path: '/404', name: 'not-found-page', component: () => import('@/views/NotFoundView.vue') },
+  { path: '/login', name: 'login', component: () => import('@/views/LoginView.vue'), meta: { title: '登录' } },
+  { path: '/403', name: 'forbidden', component: () => import('@/views/ForbiddenView.vue'), meta: { title: '无权访问' } },
+  { path: '/404', name: 'not-found-page', component: () => import('@/views/NotFoundView.vue'), meta: { title: '页面未找到' } },
   {
     path: '/',
     name: 'workspace',
@@ -38,7 +39,7 @@ const routes: RouteRecordRaw[] = [
       { path: '/system/user', name: 'system-user', component: () => import('@/views/system/user/index.vue'), meta: { title: '用户管理' } },
     ],
   },
-  { path: '/:pathMatch(.*)*', name: 'not-found', component: () => import('@/views/NotFoundView.vue') },
+  { path: '/:pathMatch(.*)*', name: 'not-found', component: () => import('@/views/NotFoundView.vue'), meta: { title: '页面未找到' } },
 ]
 
 router = createRouter({
@@ -65,6 +66,13 @@ router.beforeEach(async (to) => {
 
   if (to.name === 'login') return { name: 'home' }
   return true
+})
+
+router.afterEach((to, _from, failure) => {
+  if (failure) return
+
+  const { title } = to.meta
+  document.title = typeof title === 'string' && title ? title : APP_TITLE
 })
 
 export default router

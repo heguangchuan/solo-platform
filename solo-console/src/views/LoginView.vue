@@ -78,12 +78,8 @@ onMounted(prefillUsername)
     </svg>
     <header>
       <div class="brand">
-        <svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true">
-          <path fill="#4265ff" d="M1 32 15 4h7L8 32Z"/>
-          <path fill="#789aff" d="M23 7 35 32h-8l-8-17Z"/>
-          <path fill="#4265ff" d="M15 23h9l3 6H12Z"/>
-        </svg>
-        Solo Console
+        <img src="/favicon.svg" width="36" height="36" alt="" />
+        Solo 视频管理平台
       </div>
       <button type="button" :aria-label="app.theme === 'dark' ? '切换到浅色模式' : '切换到深色模式'" @click="app.toggleTheme()">
         <BaseIcon :name="app.theme === 'dark' ? 'sun' : 'moon'" :size="19" />
