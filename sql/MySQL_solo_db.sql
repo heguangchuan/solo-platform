@@ -14,7 +14,7 @@ CREATE TABLE sys_user
 (
     id                 bigint                                                        NOT NULL AUTO_INCREMENT COMMENT '用户ID',
     username           varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci  NOT NULL COMMENT '用户名',
-    password           varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'MD5加密密码',
+    password           varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'BCrypt 密码哈希',
     nickname           varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci           DEFAULT NULL COMMENT '昵称',
     email              varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci          DEFAULT NULL COMMENT '邮箱',
     phone              varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci           DEFAULT NULL COMMENT '手机号',
@@ -32,7 +32,7 @@ CREATE TABLE sys_user
 
 INSERT INTO sys_user (id, username, password, nickname, email, phone, avatar, status, pwd_reset_required, deleted,
                       create_time, update_time)
-VALUES (1, 'admin', '0192023a7bbd73250516f069df18b500', '管理员', NULL, NULL, NULL, 1, 1, 0, '2026-06-14 22:35:02',
+VALUES (1, 'admin', '$2a$12$eMXdNYO.TxrDblHVhcCk/ezzry4w6XQLwv0bNzX.Gy0WRlTVSzwza', '管理员', NULL, NULL, NULL, 1, 1, 0, '2026-06-14 22:35:02',
         '2026-06-14 22:35:02');
 
 DROP TABLE IF EXISTS gb_device;

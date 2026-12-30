@@ -46,7 +46,6 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
                 || !PasswordUtils.matches(password, user.getPassword())) {
             throw unauthorized();
         }
-        upgradeLegacyPassword(user, password);
 
         LoginResponse loginResponse = new LoginResponse();
         String token = jwtUtils.generateToken(user.getUsername());
@@ -57,18 +56,6 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
         jwtUtils.saveToken(user.getUsername(), token);
         jwtUtils.saveRefreshToken(user.getUsername(), refreshToken);
         return loginResponse;
-    }
-
-    private void upgradeLegacyPassword(SysUser user, String rawPassword) {
-        if (!PasswordUtils.isLegacyMd5(user.getPassword())) {
-            return;
-        }
-        // 先判断旧默认密码再换哈希，否则随机 salt 会让旧检测逻辑失效
-        if (PasswordUtils.isDefaultPassword(user.getUsername(), user.getPassword())) {
-            user.setPwdResetRequired(SystemConstants.PWD_RESET_REQUIRED);
-        }
-        user.setPassword(PasswordUtils.encode(rawPassword));
-        updateById(user);
     }
 
     @Override
@@ -262,8 +249,7 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
 
     @Override
     public boolean isPasswordResetRequired(SysUser user) {
-        return Integer.valueOf(SystemConstants.PWD_RESET_REQUIRED).equals(user.getPwdResetRequired())
-                || PasswordUtils.isDefaultPassword(user.getUsername(), user.getPassword());
+        return Integer.valueOf(SystemConstants.PWD_RESET_REQUIRED).equals(user.getPwdResetRequired());
     }
 
     private SysUser requireUser(Long id) {

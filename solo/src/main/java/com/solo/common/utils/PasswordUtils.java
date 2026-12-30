@@ -1,11 +1,8 @@
 package com.solo.common.utils;
 
 import com.solo.common.ServiceException;
-import com.solo.system.constant.SystemConstants;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
 import java.util.regex.Pattern;
 
 public final class PasswordUtils {
@@ -13,7 +10,6 @@ public final class PasswordUtils {
     private static final int MIN_LENGTH = 8;
     private static final int MAX_LENGTH = 32;
     private static final int BCRYPT_STRENGTH = 12;
-    private static final Pattern LEGACY_MD5 = Pattern.compile("^[0-9a-fA-F]{32}$");
     private static final Pattern BCRYPT = Pattern.compile("^\\$2[aby]\\$\\d{2}\\$[./A-Za-z0-9]{53}$");
     private static final BCryptPasswordEncoder ENCODER = new BCryptPasswordEncoder(BCRYPT_STRENGTH);
 
@@ -27,15 +23,9 @@ public final class PasswordUtils {
         return ENCODER.encode(rawPassword);
     }
 
-    /** 只给历史 MD5 数据留登录迁移通道，新密码一律 BCrypt。 */
     public static boolean matches(String rawPassword, String storedPassword) {
         if (rawPassword == null || storedPassword == null) {
             return false;
-        }
-        if (isLegacyMd5(storedPassword)) {
-            byte[] actual = md5(rawPassword).getBytes(StandardCharsets.US_ASCII);
-            byte[] expected = storedPassword.toLowerCase().getBytes(StandardCharsets.US_ASCII);
-            return MessageDigest.isEqual(actual, expected);
         }
         if (!BCRYPT.matcher(storedPassword).matches()) {
             return false;
@@ -44,39 +34,6 @@ public final class PasswordUtils {
             return ENCODER.matches(rawPassword, storedPassword);
         } catch (RuntimeException e) {
             return false;
-        }
-    }
-
-    public static boolean isLegacyMd5(String storedPassword) {
-        return storedPassword != null && LEGACY_MD5.matcher(storedPassword).matches();
-    }
-
-    /** 只识别历史 MD5；默认密码登录成功并转成 BCrypt 前会把重置标记持久化。 */
-    public static boolean isDefaultPassword(String username, String hashedPassword) {
-        if (username == null || !isLegacyMd5(hashedPassword)) {
-            return false;
-        }
-        String userDefault = md5(String.format(SystemConstants.DEFAULT_PASSWORD_TEMPLATE, username));
-        if (MessageDigest.isEqual(userDefault.getBytes(StandardCharsets.US_ASCII),
-                hashedPassword.toLowerCase().getBytes(StandardCharsets.US_ASCII))) {
-            return true;
-        }
-        return "admin".equals(username) && MessageDigest.isEqual(
-                SystemConstants.DEFAULT_PASSWORD.getBytes(StandardCharsets.US_ASCII),
-                hashedPassword.toLowerCase().getBytes(StandardCharsets.US_ASCII));
-    }
-
-    private static String md5(String source) {
-        try {
-            MessageDigest md = MessageDigest.getInstance("MD5");
-            byte[] digest = md.digest(source.getBytes(StandardCharsets.UTF_8));
-            StringBuilder sb = new StringBuilder();
-            for (byte b : digest) {
-                sb.append(String.format("%02x", b));
-            }
-            return sb.toString();
-        } catch (Exception e) {
-            throw new ServiceException("密码校验失败");
         }
     }
 

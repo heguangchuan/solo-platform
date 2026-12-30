@@ -5,12 +5,6 @@ public final class SystemConstants {
     public static final int STATUS_DISABLED = 0;
     public static final int STATUS_ENABLED = 1;
 
-    // admin 初始密码 admin123 的 MD5。
-    public static final String DEFAULT_PASSWORD = "0192023a7bbd73250516f069df18b500";
-
-    // 普通用户默认密码是 {username}@123456。
-    public static final String DEFAULT_PASSWORD_TEMPLATE = "%s@123456";
-
     public static final int PWD_RESET_NOT_REQUIRED = 0;
     public static final int PWD_RESET_REQUIRED = 1;
 

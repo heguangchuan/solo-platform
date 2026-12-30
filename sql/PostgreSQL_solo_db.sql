@@ -29,7 +29,7 @@ CREATE TABLE sys_user
 COMMENT ON TABLE sys_user IS '系统用户表';
 COMMENT ON COLUMN sys_user.id IS '用户ID';
 COMMENT ON COLUMN sys_user.username IS '用户名';
-COMMENT ON COLUMN sys_user.password IS 'MD5加密密码';
+COMMENT ON COLUMN sys_user.password IS 'BCrypt 密码哈希';
 COMMENT ON COLUMN sys_user.nickname IS '昵称';
 COMMENT ON COLUMN sys_user.email IS '邮箱';
 COMMENT ON COLUMN sys_user.phone IS '手机号';
@@ -45,7 +45,7 @@ CREATE INDEX idx_sys_user_status ON sys_user (status);
 
 INSERT INTO sys_user (id, username, password, nickname, email, phone, avatar, status, pwd_reset_required, deleted,
                       create_time, update_time)
-VALUES (1, 'admin', '0192023a7bbd73250516f069df18b500', '管理员', NULL, NULL, NULL, 1, 1, 0, '2026-06-14 22:35:02',
+VALUES (1, 'admin', '$2a$12$eMXdNYO.TxrDblHVhcCk/ezzry4w6XQLwv0bNzX.Gy0WRlTVSzwza', '管理员', NULL, NULL, NULL, 1, 1, 0, '2026-06-14 22:35:02',
         '2026-06-14 22:35:02');
 
 DROP TABLE IF EXISTS gb_device;
